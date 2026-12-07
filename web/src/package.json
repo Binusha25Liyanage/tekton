@@ -1,0 +1,12 @@
+{
+  "name": "lapicida-ui",
+  "private": true,
+  "scripts": {
+    "build": "tailwindcss -c tailwind.config.js -i input.css -o ../css/app.css --minify",
+    "watch": "tailwindcss -c tailwind.config.js -i input.css -o ../css/app.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17",
+    "@tailwindcss/forms": "^0.5.9"
+  }
+}

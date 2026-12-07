@@ -1,0 +1,149 @@
+/* Bundled fonts (offline) */
+@font-face { font-family: 'Cinzel'; font-weight: 600; font-display: swap; src: url('../fonts/cinzel-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Cinzel'; font-weight: 700; font-display: swap; src: url('../fonts/cinzel-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url('../fonts/inter-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 500; font-display: swap; src: url('../fonts/inter-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url('../fonts/inter-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 700; font-display: swap; src: url('../fonts/inter-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400; font-display: swap; src: url('../fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 500; font-display: swap; src: url('../fonts/jetbrains-mono-latin-500-normal.woff2') format('woff2'); }
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body { height: 100%; }
+  body { @apply bg-limestone text-ink font-body text-body-md; overflow: hidden; user-select: none; }
+  input, textarea { user-select: text; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #CFC7B6; border-radius: 6px; border: 2px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: #6E675E; background-clip: padding-box; border: 2px solid transparent; }
+  .console ::-webkit-scrollbar-thumb, .console::-webkit-scrollbar-thumb { background: #6E675E; background-clip: padding-box; }
+  [hidden] { display: none !important; }
+}
+
+@layer components {
+  /* buttons */
+  .btn { @apply inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-parchment text-ink border border-light-outline-variant text-label-md transition-colors duration-state-change whitespace-nowrap; }
+  .btn:hover:not(:disabled) { @apply bg-limestone; }
+  .btn:disabled { @apply opacity-50 cursor-not-allowed; }
+  .btn-strong { @apply bg-limestone border-granite font-medium; }
+  .btn-strong:hover:not(:disabled) { @apply bg-parchment; }
+  .btn-icon { @apply inline-flex items-center justify-center w-7 h-7 rounded bg-parchment text-ink border border-light-outline-variant transition-colors duration-state-change; }
+  .btn-icon:hover { @apply bg-limestone; }
+  .btn-sm { @apply px-gutter-sm py-0.5 rounded bg-parchment border border-light-outline-variant text-label-sm text-ink transition-colors duration-state-change; }
+  .btn-sm:hover { @apply bg-limestone; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-1.5 rounded bg-light-primary text-light-on-primary border border-bronze-hover text-label-md shadow-sm transition-colors duration-state-change; }
+  .btn-primary:hover:not(:disabled) { @apply bg-bronze; }
+  .btn-primary:disabled { @apply opacity-50 cursor-not-allowed; }
+  .btn-secondary { @apply inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded bg-parchment text-ink border border-granite text-label-md transition-colors duration-state-change; }
+  .btn-secondary:hover:not(:disabled) { @apply bg-limestone; }
+  .btn-secondary:disabled { @apply opacity-50 cursor-not-allowed; }
+  .btn-danger { @apply inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded bg-parchment text-terracotta border border-terracotta text-label-md transition-colors duration-state-change; }
+  .btn-danger:hover:not(:disabled) { @apply bg-limestone; }
+  .btn-danger:disabled { @apply opacity-40 cursor-not-allowed; }
+  .btn-dark { @apply inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-ink text-on-slate border border-granite text-label-md transition-colors duration-state-change; }
+  .btn-dark:hover { @apply bg-granite; }
+
+  /* form controls */
+  .field { @apply rounded border-granite bg-limestone text-body-sm py-1 px-gutter-sm text-ink focus:border-bronze focus:ring-1 focus:ring-bronze; }
+  .field:disabled { @apply border-light-outline-variant bg-parchment text-light-on-surface-variant opacity-70; }
+  .field-set { @apply border-bronze bg-ochre-tint font-medium; }
+  .check { @apply rounded-sm border-granite text-bronze focus:ring-bronze; }
+  .divider-v { @apply h-5 w-px bg-light-outline-variant mx-gutter-xs; }
+  .section-title { @apply font-headline text-title-sm text-ink uppercase; }
+
+  /* switch */
+  .switch { @apply w-9 h-5 rounded-full bg-light-outline-variant relative inline-flex items-center px-0.5 transition-colors duration-state-change; }
+  .switch > span { @apply w-4 h-4 rounded-full bg-white inline-block transition-transform duration-state-change; }
+  .switch[aria-checked="true"] { @apply bg-bronze; }
+  .switch[aria-checked="true"] > span { @apply translate-x-4; }
+
+  /* pills */
+  .pill-manual { @apply inline-block px-1.5 py-0.5 rounded-sm bg-ochre text-ink text-label-sm whitespace-nowrap; }
+  .pill-rule { @apply inline-block px-1.5 py-0.5 rounded-sm bg-rule-ink text-white text-label-sm whitespace-nowrap; }
+  .pill-error { @apply inline-block px-1.5 py-0.5 rounded-sm bg-terracotta text-white text-label-sm whitespace-nowrap; }
+
+  /* table */
+  .qtable th { @apply px-gutter-sm py-1.5 font-label text-label-sm text-light-on-surface-variant bg-limestone border-b border-granite text-left sticky top-0 z-10 whitespace-nowrap; }
+  .qtable td { @apply px-gutter-sm py-1 whitespace-nowrap; }
+  .qtable tbody tr { @apply border-b border-light-outline-variant cursor-default; }
+  .qtable tr.row-default { @apply bg-parchment; }
+  .qtable tr.row-default:hover { @apply bg-limestone; }
+  .qtable tr.row-manual { @apply bg-ochre-tint; }
+  .qtable tr.row-rule { @apply bg-rule-tint; }
+  .qtable tr.row-error td { @apply text-terracotta; }
+  .qtable tr.is-selected { @apply bg-selected; box-shadow: inset 3px 0 0 #A8702A; }
+  .num { @apply font-mono text-mono-xs tabular-nums; }
+
+  /* dialogs */
+  .backdrop { @apply fixed inset-0 bg-slate/55 z-40 flex items-center justify-center p-gutter-xl; }
+  .dialog { @apply relative w-[460px] max-h-[92vh] bg-parchment border border-granite rounded shadow-2xl overflow-hidden flex flex-col; animation: dlg-in 150ms cubic-bezier(0.2, 0, 0, 1); }
+  .dialog-head { @apply bg-limestone border-b border-granite px-gutter-lg py-gutter-md flex items-start justify-between shrink-0; }
+  .dialog-foot { @apply bg-limestone border-t border-granite px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm shrink-0; }
+  .dialog-title { @apply font-headline text-title-md text-ink uppercase; }
+  .form-row { @apply grid grid-cols-[140px_1fr] items-center gap-gutter-md; }
+
+
+  /* sidebar */
+  .side-nav { @apply relative flex flex-col items-center gap-1 mx-1.5 py-2.5 rounded text-light-outline-variant text-[11px] leading-tight font-medium text-center transition-colors duration-state-change; }
+  .side-nav:hover { @apply bg-ink text-on-slate; }
+  .side-nav.is-active { @apply bg-ink text-on-slate; box-shadow: inset 3px 0 0 #A8702A; }
+  .side-nav.is-active svg { @apply text-bronze; }
+  .side-badge { @apply absolute top-1 right-1 not-italic text-[9px] px-1 rounded-sm bg-granite text-on-slate uppercase tracking-wide; }
+
+  /* PDF Studio — tools */
+  .st-tool { @apply inline-flex items-center gap-1.5 px-2 py-1 rounded border border-transparent text-label-md text-ink transition-colors duration-state-change; }
+  .st-tool:hover:not(:disabled) { @apply bg-parchment border-light-outline-variant; }
+  .st-tool.is-active { @apply bg-parchment border-bronze text-ink; box-shadow: inset 0 -2px 0 #A8702A; }
+  .st-tool.is-active svg { @apply text-bronze; }
+  .st-tool:disabled { @apply opacity-40 cursor-not-allowed; }
+
+  /* PDF Studio — pages */
+  .st-page { @apply relative bg-white shrink-0; box-shadow: 0 10px 28px rgba(0,0,0,.35), 0 0 0 1px rgba(0,0,0,.15); }
+  .st-img { @apply absolute inset-0 w-full h-full select-none pointer-events-none; }
+  .st-hits { @apply absolute inset-0 pointer-events-none; }
+  .st-layer { @apply absolute inset-0; }
+  .st-layer.tool-select { cursor: default; }
+  .st-layer.tool-text { cursor: text; }
+  .st-layer.tool-highlight, .st-layer.tool-rect, .st-layer.tool-whiteout, .st-layer.tool-ink { cursor: crosshair; }
+  .st-pno { @apply absolute -left-9 top-0 font-mono text-mono-xs text-on-slate/70; }
+  .st-hit { @apply absolute rounded-sm; background: rgba(168,112,42,.28); outline: 1px solid rgba(168,112,42,.7); }
+  .st-hit-current { background: rgba(196,138,26,.55); outline: 2px solid #8C5B1F; }
+
+  /* PDF Studio — objects */
+  .annot { @apply absolute; }
+  .tool-select .annot { cursor: move; }
+  .annot-text { padding: 0; outline: none; }
+  .annot-whiteout { outline: 1px dashed rgba(110,103,94,.55); }
+  .annot-ghost { opacity: .85; pointer-events: none; }
+  .annot-selected { outline: 2px solid #A8702A; outline-offset: 2px; }
+  .annot-editing { outline: 2px dashed #A8702A; outline-offset: 3px; cursor: text; background: rgba(255,255,255,.6); }
+  .annot-handle { @apply absolute w-3 h-3 bg-bronze border-2 border-white rounded-sm; right: -8px; bottom: -8px; cursor: nwse-resize; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+
+  /* PDF Studio — thumbnails */
+  .st-thumb { @apply flex flex-col items-center gap-1 p-1.5 rounded border border-transparent cursor-pointer text-light-on-surface-variant shrink-0; }
+  .st-thumb:hover { @apply bg-limestone; }
+  .st-thumb.is-current { @apply bg-limestone border-bronze text-ink; }
+  .st-thumb.drop-target { @apply border-dashed border-bronze bg-ochre-tint; }
+  .st-thumb-img { @apply relative bg-white border border-granite shadow-sm overflow-hidden; }
+  .st-thumb-img img { @apply w-full h-full object-contain pointer-events-none; }
+  .st-thumb-badge { @apply absolute bottom-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-sm bg-bronze text-white text-[10px] leading-4 text-center font-mono; }
+
+  /* log */
+  .log-line { @apply whitespace-pre-wrap break-words; }
+  .tag-STEP { @apply text-rule-tint font-medium; }
+  .tag-OK { @apply px-1 rounded-sm bg-verdigris/30 text-on-slate border border-verdigris font-medium; }
+  .tag-WARN { @apply text-ochre font-medium; }
+  .tag-ERROR { @apply px-1 rounded-sm bg-terracotta text-white font-medium; }
+  .tag-INFO { @apply text-light-outline-variant; }
+  .msg-STEP { @apply text-white font-medium; }
+  .msg-ERROR { @apply text-[#F0B9AC]; }
+  .msg-WARN { @apply text-[#EFD9A6]; }
+}
+
+@keyframes dlg-in { from { opacity: 0; transform: translateY(6px) scale(0.99); } to { opacity: 1; transform: none; } }
+@keyframes fade-out { to { opacity: 0; visibility: hidden; } }
+.fade-out { animation: fade-out 250ms ease-out forwards; }

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TEKTON — Print &amp; PDF Studio</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script src="vendor/lucide.min.js"></script>
+</head>
+<body class="flex flex-col">
+
+  <!-- ============================ SPLASH ============================ -->
+  <div id="splash" class="fixed inset-0 z-50 bg-slate flex items-center justify-center">
+    <main class="w-[560px] min-h-[360px] bg-cream-logo border border-granite rounded shadow-2xl p-gutter-xl flex flex-col items-center justify-between text-center shadow-carved">
+      <div class="flex flex-col items-center mt-gutter-sm">
+        <img src="img/emblem.png" alt="TEKTON emblem" class="w-36 h-36 rounded-full object-cover mb-gutter-md">
+        <h1 class="font-display text-display-md text-ink tracking-widest">TEKTON</h1>
+        <p class="text-body-md text-light-on-surface-variant mt-1">Master builder of print runs</p>
+      </div>
+      <div class="w-full space-y-2 mt-gutter-lg">
+        <div class="w-full h-1.5 bg-limestone border border-light-outline-variant rounded-full overflow-hidden">
+          <div id="splash-bar" class="h-full bg-bronze transition-all duration-300" style="width:8%"></div>
+        </div>
+        <div class="flex items-center justify-between">
+          <span id="splash-text" class="font-mono text-mono-xs text-light-on-surface-variant">Starting…</span>
+          <span class="font-mono text-mono-xs text-light-on-surface-variant"><span class="app-version">v3.0.0</span> · Lakmee Holdings · IT</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============================ TOP BAR ============================ -->
+  <header class="bg-slate text-on-slate px-gutter-lg py-gutter-sm flex items-center justify-between border-b border-granite shrink-0">
+    <div class="flex items-center gap-gutter-md">
+      <img src="img/emblem_small.png" alt="" class="w-9 h-9 rounded-full object-cover">
+      <div class="flex items-baseline gap-gutter-sm">
+        <h1 class="font-headline text-headline-md text-on-slate tracking-wider">TEKTON</h1>
+        <span class="text-body-sm text-light-outline-variant">Print &amp; PDF Studio</span>
+      </div>
+    </div>
+    <button id="chip" type="button" title="Click to check the printer"
+            class="flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded bg-ink border border-granite hover:border-bronze transition-colors">
+      <span id="chip-dot" class="w-2.5 h-2.5 rounded-full bg-granite inline-block"></span>
+      <span id="chip-text" class="font-mono text-mono-sm text-on-slate">Printer · …</span>
+    </button>
+  </header>
+
+  <div class="flex-1 flex min-h-0">
+
+    <!-- ============================ SIDEBAR ============================ -->
+    <nav class="w-[84px] shrink-0 bg-slate border-r border-granite flex flex-col items-stretch py-gutter-sm gap-1">
+      <button type="button" class="side-nav is-active" data-nav="queue" title="Print Queue (Ctrl+1)"><i data-lucide="printer" class="w-5 h-5"></i><span>Print Queue</span></button>
+      <button type="button" class="side-nav" data-nav="studio" title="PDF Studio (Ctrl+2)"><i data-lucide="file-pen-line" class="w-5 h-5"></i><span>PDF Studio</span></button>
+      <button type="button" class="side-nav" data-nav="docs" title="Documents (Phase 2)"><i data-lucide="file-text" class="w-5 h-5"></i><span>Documents</span><em class="side-badge">soon</em></button>
+      <div class="flex-1"></div>
+      <span class="text-center font-mono text-mono-xs text-light-outline-variant app-version">v3.0.0</span>
+    </nav>
+
+    <!-- ============================ VIEW: PRINT QUEUE ============================ -->
+    <section id="view-queue" class="view flex-1 flex flex-col min-w-0">
+      <!-- ============================ TOOLBAR ============================ -->
+      <nav class="bg-parchment border-b border-granite px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm shrink-0">
+        <div class="flex flex-wrap items-center gap-gutter-xs">
+          <button type="button" class="btn" data-act="add-files"><i data-lucide="file-plus" class="w-4 h-4 text-granite"></i><span>Add Files</span></button>
+          <button type="button" class="btn" data-act="add-folder"><i data-lucide="folder-plus" class="w-4 h-4 text-granite"></i><span>Add Folder</span></button>
+          <button type="button" class="btn" data-act="remove" data-needs-sel><i data-lucide="trash-2" class="w-4 h-4 text-granite"></i><span>Remove</span></button>
+          <button type="button" class="btn" data-act="clear"><span>Clear</span></button>
+          <span class="divider-v"></span>
+          <button type="button" class="btn-icon" data-act="up" title="Move up" data-needs-sel><i data-lucide="arrow-up" class="w-3.5 h-3.5"></i></button>
+          <button type="button" class="btn-icon" data-act="down" title="Move down" data-needs-sel><i data-lucide="arrow-down" class="w-3.5 h-3.5"></i></button>
+          <button type="button" class="btn" data-act="sort"><i data-lucide="arrow-down-a-z" class="w-4 h-4 text-granite"></i><span>Sort A–Z</span></button>
+          <span class="divider-v"></span>
+          <button type="button" class="btn btn-strong" data-act="edit" data-needs-sel><i data-lucide="sliders-horizontal" class="w-4 h-4 text-bronze"></i><span>Edit Selected…</span></button>
+          <button type="button" class="btn" data-act="reset-sel" data-needs-sel><span>Reset Selected</span></button>
+          <button type="button" class="btn" data-act="rules"><i data-lucide="scroll-text" class="w-4 h-4 text-bronze"></i><span>Rules…</span></button>
+          <span class="divider-v"></span>
+          <button type="button" class="btn" data-act="open-studio" disabled title="Open the selected file in PDF Studio"><i data-lucide="file-pen-line" class="w-4 h-4 text-bronze"></i><span>Open in PDF Studio</span></button>
+        </div>
+        <span class="text-body-sm text-light-on-surface-variant hidden 2xl:inline">Select rows → Edit Selected · double-click a row</span>
+      </nav>
+
+      <!-- ============================ WORKSPACE ============================ -->
+      <main class="flex-1 grid grid-cols-[1fr_340px] gap-gutter-md p-gutter-md min-h-0">
+
+        <!-- Left: queue + log -->
+        <div class="flex flex-col gap-gutter-md min-w-0 min-h-0">
+
+          <section class="bg-parchment border border-granite rounded overflow-hidden shadow-carved flex-1 min-h-0 flex flex-col">
+            <div id="table-wrap" class="overflow-auto flex-1 min-h-0 relative" tabindex="0">
+              <table class="qtable w-full border-collapse">
+                <thead>
+                  <tr>
+                    <th class="w-8">#</th><th>File</th><th class="w-14">Type</th><th class="w-16">Pages</th>
+                    <th>Paper</th><th>Orientation</th><th>Scaling</th><th class="w-14">Copies</th>
+                    <th>Color</th><th class="w-14">/sheet</th><th>Set by</th>
+                  </tr>
+                </thead>
+                <tbody id="rows" class="text-body-sm"></tbody>
+              </table>
+              <div id="empty" class="absolute inset-0 top-8 flex flex-col items-center justify-center text-center gap-gutter-md pointer-events-none">
+                <img src="img/emblem.png" alt="" class="w-28 h-28 rounded-full opacity-25 grayscale">
+                <div>
+                  <p class="font-headline text-title-md text-granite">THE WORKSHOP IS EMPTY</p>
+                  <p class="text-body-sm text-light-on-surface-variant mt-1">Add files or a whole folder — each one can be cut to its own paper, orientation and copies.</p>
+                </div>
+                <div class="flex gap-gutter-sm pointer-events-auto">
+                  <button type="button" class="btn-secondary" data-act="add-files"><i data-lucide="file-plus" class="w-4 h-4 text-granite"></i>Add Files</button>
+                  <button type="button" class="btn-primary" data-act="add-folder"><i data-lucide="folder-plus" class="w-4 h-4"></i>Add Folder</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="bg-parchment border border-granite rounded overflow-hidden shadow-carved shrink-0 flex flex-col">
+            <div class="px-gutter-md py-1.5 border-b border-light-outline-variant flex items-center justify-between bg-limestone">
+              <div class="flex items-center gap-gutter-sm">
+                <h2 class="section-title">ACTIVITY LOG</h2>
+                <button type="button" class="text-granite hover:text-ink" data-act="log-size" title="Expand / shrink log"><i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i></button>
+              </div>
+              <div class="flex flex-wrap items-center gap-gutter-xs">
+                <button type="button" class="btn-sm" data-act="check">Check Printer</button>
+                <button type="button" class="btn-sm" data-act="queue">Open Print Queue</button>
+                <button type="button" class="btn-sm" data-act="copy-log">Copy Log</button>
+                <button type="button" class="btn-sm" data-act="save-log">Save Log</button>
+                <button type="button" class="btn-sm" data-act="log-folder">Log Folder</button>
+                <button type="button" class="btn-sm !text-terracotta" data-act="clear-log">Clear</button>
+              </div>
+            </div>
+            <div id="log" class="console bg-slate text-on-slate font-mono text-mono-xs p-gutter-sm space-y-0.5 leading-relaxed overflow-y-auto h-44 transition-[height] duration-150" style="user-select:text"></div>
+          </section>
+        </div>
+
+        <!-- Right: settings panel -->
+        <aside id="panel" class="bg-parchment border border-granite rounded p-gutter-md flex flex-col gap-gutter-md shadow-carved overflow-y-auto min-h-0">
+
+          <section class="border-b border-light-outline-variant pb-gutter-md">
+            <h2 class="section-title mb-gutter-sm">PRINTER</h2>
+            <div class="flex items-center gap-gutter-xs mb-gutter-xs">
+              <select id="printer" data-key="printer" class="field flex-1 min-w-0 text-body-md"></select>
+              <button type="button" class="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded bg-limestone hover:bg-parchment border border-granite text-ink" data-act="refresh-printers" title="Refresh printers"><i data-lucide="refresh-cw" class="w-4 h-4"></i></button>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <button type="button" class="btn btn-strong" data-act="properties">Printer Properties…</button>
+              <span id="devmode-label" class="text-body-sm text-light-on-surface-variant">Using printer defaults</span>
+            </div>
+          </section>
+
+          <section class="border-b border-light-outline-variant pb-gutter-md">
+            <h2 class="section-title mb-gutter-xs">DEFAULTS FOR ALL FILES</h2>
+            <p class="text-body-sm text-light-on-surface-variant mb-gutter-sm">Files without their own settings use these.</p>
+            <div class="space-y-1.5 text-body-sm">
+              <div class="grid grid-cols-[110px_1fr] items-center gap-gutter-sm">
+                <label class="text-light-on-surface-variant">Copies</label>
+                <div class="flex items-center border border-granite rounded bg-limestone overflow-hidden w-28">
+                  <button type="button" class="px-2.5 py-0.5 hover:bg-parchment border-r border-granite" data-act="copies-dec">−</button>
+                  <input id="copies" data-key="copies" type="text" inputmode="numeric" class="flex-1 min-w-0 w-10 text-center font-mono text-mono-sm tabular-nums bg-transparent border-0 p-0 focus:ring-0">
+                  <button type="button" class="px-2.5 py-0.5 hover:bg-parchment border-l border-granite" data-act="copies-inc">+</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-[110px_1fr] items-center gap-gutter-sm">
+                <label class="text-light-on-surface-variant">Pages</label>
+                <input data-key="pages" type="text" class="field font-mono" placeholder="All  or  1-3, 5, 8-">
+              </div>
+              <div class="grid grid-cols-[110px_1fr] items-center gap-gutter-sm"><label class="text-light-on-surface-variant">Paper size</label><select data-key="paper" class="field"></select></div>
+              <div class="grid grid-cols-[110px_1fr] items-center gap-gutter-sm"><label class="text-light-on-surface-variant">Orientation</label><select data-key="orientation" class="field"></select></div>
+              <div class="grid grid-cols-[110px_1fr] items-center gap-gutter-sm"><label class="text-light-on-surface-variant">Sides</label><select data-key="sides" class="field"></select></div>
+              <div class="grid grid-cols-[110px_1fr] items-center gap-gutter-sm"><label class="text-light-on-surface-variant">Color</label><select data-key="color" class="field"></select></div>
+              <div class="grid grid-cols-[110px_1fr] items-center gap-gutter-sm"><label class="text-light-on-surface-variant">Scaling</label><select data-key="scaling" class="field"></select></div>
+              <div class="grid grid-cols-[110px_1fr] items-center gap-gutter-sm">
+                <label class="text-light-on-surface-variant">Custom %</label>
+                <input id="custom_pct" data-key="custom_pct" type="text" inputmode="numeric" class="field font-mono">
+              </div>
+              <div class="grid grid-cols-[110px_1fr] items-center gap-gutter-sm"><label class="text-light-on-surface-variant">Pages per sheet</label><select data-key="per_sheet" class="field font-mono"></select></div>
+            </div>
+          </section>
+
+          <section class="flex-1">
+            <h2 class="section-title mb-gutter-sm">PRINT RUN</h2>
+            <div class="space-y-1.5 text-body-sm mb-gutter-md">
+              <label class="flex items-center gap-gutter-sm"><input type="checkbox" data-key="collate" class="check"><span>Collate copies</span></label>
+              <label class="flex items-center gap-gutter-sm"><input type="checkbox" data-key="reverse" class="check"><span>Reverse page order</span></label>
+              <label class="flex items-center gap-gutter-sm"><input type="checkbox" data-key="excel_fit_width" class="check"><span>Excel: fit all columns on one page width</span></label>
+              <label class="flex items-center gap-gutter-sm"><input type="checkbox" data-key="group_by_paper" class="check"><span>Group files by paper size</span></label>
+              <label class="flex items-center gap-gutter-sm"><input type="checkbox" data-key="pause_between_groups" class="check"><span>Pause to load paper between groups</span></label>
+              <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+                <div>
+                  <label class="block text-label-sm text-light-on-surface-variant mb-0.5">Extra margin mm</label>
+                  <input data-key="margin_mm" type="text" inputmode="numeric" class="field w-full font-mono">
+                </div>
+                <div>
+                  <label class="block text-label-sm text-light-on-surface-variant mb-0.5">Quality DPI</label>
+                  <select data-key="quality" class="field w-full font-mono"></select>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-sm mb-gutter-sm">
+              <button type="button" class="flex-1 px-gutter-sm py-1.5 rounded bg-limestone hover:bg-parchment border border-granite text-label-md text-ink" data-act="save-defaults">Save as Default</button>
+              <button type="button" class="px-gutter-md py-1.5 rounded bg-parchment hover:bg-limestone border border-light-outline-variant text-label-md text-ink" data-act="reset-defaults">Reset</button>
+            </div>
+            <button type="button" class="inline-flex items-center gap-gutter-xs text-body-sm text-light-primary hover:underline" data-act="shortcut">
+              <i data-lucide="monitor" class="w-3.5 h-3.5"></i><span>Create Desktop Shortcut</span>
+            </button>
+            <p class="text-body-sm text-light-on-surface-variant mt-gutter-md leading-snug">
+              <b class="font-medium text-ink">Auto (from file)</b>: PDFs keep their own page size; landscape pages and wide tables print landscape. Office files are converted with your installed Office.
+            </p>
+          </section>
+        </aside>
+      </main>
+
+      <!-- ============================ ACTION BAR ============================ -->
+      <footer class="bg-parchment border-t border-granite px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-lg shrink-0">
+        <div class="flex-1 min-w-[280px] flex items-center gap-gutter-md">
+          <div class="flex-1 bg-limestone border border-granite rounded h-3 overflow-hidden">
+            <div id="bar" class="bg-bronze h-full transition-all duration-300" style="width:0%"></div>
+          </div>
+          <span id="bar-label" class="font-mono text-mono-sm text-ink tabular-nums truncate max-w-[420px]">Ready</span>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" class="btn-secondary" data-act="preview"><i data-lucide="eye" class="w-4 h-4 text-granite"></i><span>Preview</span></button>
+          <button type="button" id="stop-btn" class="btn-danger" data-act="stop" disabled><i data-lucide="square" class="w-4 h-4"></i><span>Stop</span></button>
+          <button type="button" id="print-btn" class="btn-primary px-gutter-xl" data-act="print"><i data-lucide="printer" class="w-4 h-4"></i><span id="print-label">Print</span></button>
+        </div>
+      </footer>
+
+    </section>
+
+    <!-- ============================ VIEW: PDF STUDIO ============================ -->
+    <section id="view-studio" class="view flex-1 flex flex-col min-w-0" hidden>
+      <!-- file toolbar -->
+      <nav class="bg-parchment border-b border-granite px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm shrink-0">
+        <div class="flex flex-wrap items-center gap-gutter-xs">
+          <button type="button" class="btn" data-act="st-open"><i data-lucide="folder-open" class="w-4 h-4 text-granite"></i><span>Open PDF</span></button>
+          <button type="button" class="btn" data-act="st-new"><i data-lucide="file-plus" class="w-4 h-4 text-granite"></i><span>New</span></button>
+          <button type="button" class="btn" data-act="st-merge"><i data-lucide="files" class="w-4 h-4 text-granite"></i><span>Add PDF</span></button>
+          <button type="button" class="btn" data-act="st-image-page"><i data-lucide="image" class="w-4 h-4 text-granite"></i><span>Image Page</span></button>
+          <button type="button" class="btn" data-act="st-blank" data-needs-doc><i data-lucide="file" class="w-4 h-4 text-granite"></i><span>Blank Page</span></button>
+          <span class="divider-v"></span>
+          <button type="button" class="btn btn-strong" data-act="st-save" data-needs-doc title="Save (Ctrl+S)"><i data-lucide="save" class="w-4 h-4 text-bronze"></i><span>Save</span></button>
+          <button type="button" class="btn" data-act="st-save-as" data-needs-doc title="Save as (Ctrl+Shift+S)"><span>Save As…</span></button>
+          <button type="button" class="btn" data-act="st-send" data-needs-doc title="Save a copy and add it to the print queue"><i data-lucide="send" class="w-4 h-4 text-bronze"></i><span>Send to Print Queue</span></button>
+          <span class="divider-v"></span>
+          <button type="button" class="btn-icon" data-act="st-undo" title="Undo (Ctrl+Z)" disabled><i data-lucide="undo-2" class="w-4 h-4"></i></button>
+          <button type="button" class="btn-icon" data-act="st-redo" title="Redo (Ctrl+Y)" disabled><i data-lucide="redo-2" class="w-4 h-4"></i></button>
+        </div>
+        <div class="flex items-center gap-gutter-xs">
+          <div class="flex items-center border border-granite rounded bg-limestone overflow-hidden">
+            <i data-lucide="search" class="w-4 h-4 text-granite ml-2"></i>
+            <input id="st-search" type="text" placeholder="Search text… (Ctrl+F)" class="w-44 bg-transparent border-0 text-body-sm py-1 px-2 focus:ring-0" data-needs-doc>
+            <span id="st-hitcount" class="font-mono text-mono-xs text-light-on-surface-variant pr-1 whitespace-nowrap"></span>
+            <button type="button" class="px-1.5 py-1 hover:bg-parchment border-l border-granite" data-act="st-search-prev" title="Previous match"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
+            <button type="button" class="px-1.5 py-1 hover:bg-parchment border-l border-granite" data-act="st-search-next" title="Next match"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
+          </div>
+          <span class="divider-v"></span>
+          <button type="button" class="btn-icon" data-act="st-zoom-out" title="Zoom out (Ctrl -)" data-needs-doc><i data-lucide="zoom-out" class="w-4 h-4"></i></button>
+          <select id="st-zoom" class="field !py-0.5 w-24 font-mono" data-needs-doc>
+            <option value="fit">Fit width</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option>
+            <option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option>
+          </select>
+          <span id="st-zoom-label" class="font-mono text-mono-xs text-light-on-surface-variant w-10 text-right">100%</span>
+          <button type="button" class="btn-icon" data-act="st-zoom-in" title="Zoom in (Ctrl +)" data-needs-doc><i data-lucide="zoom-in" class="w-4 h-4"></i></button>
+        </div>
+      </nav>
+      <!-- tools row -->
+      <div class="bg-limestone border-b border-granite px-gutter-lg py-1.5 flex items-center justify-between gap-gutter-md shrink-0">
+        <div id="st-tools" class="flex items-center gap-1"></div>
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span id="st-title" class="font-medium text-body-md text-ink truncate">No document</span>
+          <button type="button" class="btn-icon" data-act="st-close" title="Close document" data-needs-doc><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+
+      <!-- empty state -->
+      <div id="st-empty" class="flex-1 flex flex-col items-center justify-center text-center gap-gutter-md p-gutter-xl">
+        <img src="img/emblem.png" alt="" class="w-32 h-32 rounded-full opacity-30 grayscale">
+        <div>
+          <p class="font-headline text-title-md text-granite">PDF STUDIO</p>
+          <p class="text-body-md text-light-on-surface-variant mt-1 max-w-[520px]">Open a PDF to add text, images, signatures, highlights and white-out; rotate, reorder, delete or merge pages — then save it or send it straight to the print queue.</p>
+        </div>
+        <div class="flex gap-gutter-sm">
+          <button type="button" class="btn-secondary" data-act="st-new"><i data-lucide="file-plus" class="w-4 h-4 text-granite"></i>New blank PDF</button>
+          <button type="button" class="btn-secondary" data-act="st-image-page"><i data-lucide="image" class="w-4 h-4 text-granite"></i>PDF from image</button>
+          <button type="button" class="btn-primary" data-act="st-open"><i data-lucide="folder-open" class="w-4 h-4"></i>Open PDF</button>
+        </div>
+        <p class="text-body-sm text-light-on-surface-variant">Tip: in the Print Queue, select a file and click <b>Open in PDF Studio</b>.</p>
+      </div>
+
+      <!-- workspace -->
+      <div id="st-work" class="flex-1 grid grid-cols-[136px_1fr_272px] min-h-0" hidden>
+        <aside id="st-thumbs" class="bg-parchment border-r border-granite p-gutter-sm flex flex-col items-center gap-gutter-sm overflow-y-auto"></aside>
+        <div id="st-scroll" class="bg-stone-canvas overflow-auto min-w-0">
+          <div id="st-pages" class="flex flex-col items-center gap-gutter-xl py-gutter-xl px-gutter-xl min-w-fit"></div>
+        </div>
+        <aside id="st-props" class="bg-parchment border-l border-granite p-gutter-md flex flex-col gap-gutter-md overflow-y-auto"></aside>
+      </div>
+    </section>
+
+    <!-- ============================ VIEW: DOCUMENTS (Phase 2) ============================ -->
+    <section id="view-docs" class="view flex-1 flex flex-col items-center justify-center text-center gap-gutter-md p-gutter-xl" hidden>
+      <img src="img/emblem.png" alt="" class="w-32 h-32 rounded-full opacity-30 grayscale">
+      <p class="font-headline text-title-md text-granite">DOCUMENTS — COMING IN PHASE 2</p>
+      <p class="text-body-md text-light-on-surface-variant max-w-[560px]">A built-in word processor: open and edit Word files, insert images anywhere in the text, create new documents from templates, save as DOCX or PDF and print through TEKTON. Complex files will also get an “Open in Word” button.</p>
+    </section>
+  </div>
+
+  <!-- ============================ STATUS BAR ============================ -->
+  <div class="bg-limestone border-t border-light-outline-variant px-gutter-lg py-1 flex items-center justify-between text-body-sm text-light-on-surface-variant shrink-0">
+    <span id="status" class="font-mono text-mono-xs tabular-nums">No files</span>
+    <span class="font-mono text-mono-xs">TEKTON <span class="app-version">v3.0.0</span></span>
+  </div>
+
+  <div id="preview-root"></div>
+  <div id="modal-root"></div>
+
+  <script src="js/core/util.js"></script>
+  <script src="js/core/api.js"></script>
+  <script src="js/ui/dialogs.js"></script>
+  <script src="js/ui/activity_log.js"></script>
+  <script src="js/views/queue_view.js"></script>
+  <script src="js/views/preview_window.js"></script>
+  <script src="js/views/studio/annotations.js"></script>
+  <script src="js/views/studio/studio_model.js"></script>
+  <script src="js/views/studio/pdf_studio_view.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
