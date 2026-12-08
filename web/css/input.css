@@ -275,3 +275,55 @@
 /* find highlights */
 ::highlight(tk-find) { background-color: #FFE58A; color: inherit; }
 ::highlight(tk-find-current) { background-color: #F59E0B; color: #000; }
+
+/* ---------- frameless window: title bar controls + resize edges ---------- */
+.win-controls { display: none; height: 100%; align-items: stretch; }
+body.is-frameless .win-controls { display: flex; }
+.win-btn { width: 46px; height: 100%; display: inline-flex; align-items: center; justify-content: center; color: #D9D2C3; transition: background-color 120ms; }
+.win-btn:hover { background: rgba(255, 255, 255, 0.10); color: #fff; }
+.win-btn:active { background: rgba(255, 255, 255, 0.18); }
+.win-close:hover { background: #C42B1C; color: #fff; }
+.win-close:active { background: #A32317; }
+#titlebar { cursor: default; }
+.rz { position: fixed; z-index: 80; }
+body.is-max .rz, body:not(.is-frameless) .rz { display: none; }
+.rz-n { top: 0; left: 8px; right: 8px; height: 4px; cursor: n-resize; }
+.rz-s { bottom: 0; left: 8px; right: 8px; height: 5px; cursor: s-resize; }
+.rz-e { right: 0; top: 8px; bottom: 8px; width: 5px; cursor: e-resize; }
+.rz-w { left: 0; top: 8px; bottom: 8px; width: 5px; cursor: w-resize; }
+.rz-ne { top: 0; right: 0; width: 10px; height: 10px; cursor: ne-resize; }
+.rz-nw { top: 0; left: 0; width: 10px; height: 10px; cursor: nw-resize; }
+.rz-se { bottom: 0; right: 0; width: 12px; height: 12px; cursor: se-resize; }
+.rz-sw { bottom: 0; left: 0; width: 12px; height: 12px; cursor: sw-resize; }
+.rz-shield { position: fixed; inset: 0; z-index: 9999; }
+.rz-n-cursor { cursor: n-resize; } .rz-s-cursor { cursor: s-resize; } .rz-e-cursor { cursor: e-resize; } .rz-w-cursor { cursor: w-resize; }
+.rz-ne-cursor { cursor: ne-resize; } .rz-nw-cursor { cursor: nw-resize; } .rz-se-cursor { cursor: se-resize; } .rz-sw-cursor { cursor: sw-resize; }
+
+/* ---------- Documents: Arrange pasted items ---------- */
+.po-tools { display: flex; align-items: center; gap: 6px; padding: 12px 20px 8px; }
+.po-skipped { display: flex; gap: 8px; align-items: flex-start; margin: 0 20px 8px; padding: 8px 10px; border-radius: 4px;
+  background: #FBF1DC; border: 1px solid #E2C58B; color: #6B4E16; font-size: 12.5px; }
+.po-list { margin: 0 20px; max-height: 46vh; overflow-y: auto; border: 1px solid #CFC6B4; border-radius: 4px; background: #fff; }
+.po-list li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid #EFE9DD; background: #fff;
+  cursor: grab; position: relative; transition: background-color 150ms; }
+.po-list li:last-child { border-bottom: 0; }
+.po-list li:hover { background: #FBF7EE; }
+.po-list li.is-dragging { opacity: .35; }
+.po-list li.just-moved { background: #F6E7C8; }
+.po-list li.drop-before { box-shadow: inset 0 3px 0 #A8702A; }
+.po-list li.drop-after { box-shadow: inset 0 -3px 0 #A8702A; }
+.po-list li.po-empty { justify-content: center; color: #7A7468; cursor: default; padding: 20px; }
+.po-grip { color: #9A927F; display: inline-flex; }
+.po-num { width: 56px !important; text-align: center; font-family: 'JetBrains Mono', monospace; padding: 2px 4px !important; }
+.po-thumb { width: 52px; height: 52px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid #E2DBCC; border-radius: 3px; background: #F7F3EA; color: #8A6A3A; overflow: hidden; }
+.po-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.po-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.po-name b { font-weight: 500; font-size: 13px; color: #1E1B16; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.po-name small { font-size: 11.5px; color: #7A7468; }
+.po-remove { padding: 4px; border-radius: 4px; color: #8A8172; }
+.po-remove:hover { background: #F6DCD8; color: #A32317; }
+.po-options { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; padding: 12px 20px 16px; }
+.po-opt { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #5F584C; }
+.po-opt .field { min-width: 230px; }
+.po-check { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #2B2720; padding-bottom: 6px; }

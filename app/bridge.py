@@ -15,7 +15,7 @@ from datetime import datetime
 from core.config import (APP_NAME, APP_VERSION, LOG_DIR, WORK_DIR, INFO, OK, ERROR, STEP,
                          SUPPORTED, CHOICES, PER_FILE_KEYS, DEFAULTS, migrate_legacy_settings,
                          USER_TEMPLATES_DIR, BUILTIN_TEMPLATES_DIR, EDITABLE_DOC_EXT)
-from core.documents import CONVERSIONS
+from core.documents import CONVERSIONS, DocumentFactory
 from core.events import EventBus
 from core.printer import Printer, JobMonitor
 from core.rules import RuleSet, Rule, EXAMPLE_RULES, describe
@@ -26,12 +26,16 @@ from app.preview import PreviewService
 from app.studio import StudioSession
 from app.word import DocxReader, DocxWriter, WordAutomation, TemplateLibrary
 from app.pdf_convert import PdfToWordConverter
+from app.paste_import import ClipboardFiles, ItemImporter, KINDS
 
 
 class Bridge:
-    def __init__(self, printer_cls=Printer):
+    def __init__(self, printer_cls=Printer, chrome=None):
         self._Printer = printer_cls             # injectable (tests use a fake)
         self._window = None
+        self._chrome = chrome                   # WindowChrome (frameless window controls) — None in tests
+        self._importer = ItemImporter(word_reader=DocxReader, word_automation=WordAutomation,
+                                      pdf_converter=PdfToWordConverter, document_factory=DocumentFactory)
         migrated = migrate_legacy_settings()
         self._store = SettingsStore()
         self._panel = self._store.panel_defaults()
@@ -616,9 +620,61 @@ class Bridge:
     def docs_pick_image(self):
         return self.studio_pick_image()
 
+    # ---------------- combine files (paste from File Explorer / Insert › Combine Files) ----------------
+    def _describe_files(self, paths):
+        items = [self._importer.describe(p, i) for i, p in enumerate(paths)]
+        return {"items": items} if items else None
+
+    def clipboard_files(self):
+        """Files copied in File Explorer (folders expanded) with thumbnails, for the order pop-up."""
+        paths = ClipboardFiles.read()
+        if paths:
+            self._log(INFO, f"Documents: {len(paths)} copied file(s) on the clipboard")
+        return self._describe_files(paths)
+
+    def docs_pick_files(self):
+        exts = ";".join(f"*{e}" for exts, _ in KINDS.values() for e in exts)
+        res = self._dialog("OPEN", allow_multiple=True,
+                           file_types=(f"Pictures and documents ({exts})", "All files (*.*)"))
+        return self._describe_files(ClipboardFiles.expand(res)) if res else None
+
+    def docs_import_item(self, path, opts=None):
+        """One item of a combine — returns editor HTML (or an error the pop-up shows per file)."""
+        name = os.path.basename(path)
+        t0 = time.time()
+        try:
+            res = self._importer.to_html(path, opts or {})
+            self._log(OK, f"Documents: added {name} ({res['kind']}, {time.time() - t0:.1f}s)")
+            for w in res["warnings"]:
+                self._log(INFO, f"Documents: {w}")
+            return res
+        except Exception as e:
+            self._log(ERROR, f"Documents: could not add {name}: {e}")
+            return {"error": str(e)}
+
+    # ---------------- window controls (frameless window) ----------------
+    def win_state(self):
+        return self._chrome.state() if self._chrome else {"frameless": False, "maximized": False}
+
+    def win_minimize(self):
+        if self._chrome:
+            self._chrome.minimize()
+
+    def win_toggle_max(self):
+        return self._chrome.toggle_maximize() if self._chrome else False
+
+    def win_set_bounds(self, x, y, w, h):
+        if self._chrome:
+            self._chrome.set_bounds(x, y, w, h)
+
+    def win_close(self):
+        if self._window is not None:
+            self._window.destroy()
+
     def clipboard_read(self):
         """Clipboard for the ribbon's Paste button: HTML (with formatting), plain text and/or a picture."""
-        out = {"html": None, "text": None, "image": None, "imageWidth": None}
+        out = {"html": None, "text": None, "image": None, "imageWidth": None,
+               "files": self.clipboard_files()}
         try:
             import win32clipboard
             fmt_html = win32clipboard.RegisterClipboardFormat("HTML Format")
@@ -644,7 +700,7 @@ class Bridge:
                 out["imageWidth"] = img.width
         except Exception as e:
             self._log(INFO, f"Clipboard: picture not readable ({e})")
-        if not any((out["html"], out["text"], out["image"])):
+        if not any((out["html"], out["text"], out["image"], out["files"])):
             return None
         return out
 

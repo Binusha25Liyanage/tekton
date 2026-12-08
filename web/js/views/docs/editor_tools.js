@@ -86,22 +86,35 @@
       return doc.body.innerHTML;
     }
 
-    static attach(editor, onChange) {
+    /** onFiles(): async — checks for files copied in File Explorer and combines them;
+     *  resolves true when it handled the paste. */
+    static attach(editor, onChange, onFiles = null) {
+      const insertPicture = (blob) => {
+        const r = new FileReader();
+        r.onload = () => { document.execCommand('insertHTML', false, `<img src="${r.result}" style="width:${Math.round(editor.clientWidth * 0.6)}px">`); onChange(); };
+        r.readAsDataURL(blob);
+      };
       editor.addEventListener('paste', (e) => {
         const dt = e.clipboardData;
         if (!dt) return;
-        const file = [...dt.items].find((i) => i.kind === 'file' && i.type.startsWith('image/'));
-        if (file) {
+        const types = [...(dt.types || [])];
+        const fileItem = [...dt.items].find((i) => i.kind === 'file' && i.type.startsWith('image/'));
+        const html = dt.getData('text/html'), text = dt.getData('text/plain');
+        // Files copied in File Explorer (or nothing the browser understands) → ask TEKTON for the file list
+        if (onFiles && (types.includes('Files') || (!html && !text))) {
           e.preventDefault();
-          const r = new FileReader();
-          r.onload = () => { document.execCommand('insertHTML', false, `<img src="${r.result}" style="width:${Math.round(editor.clientWidth * 0.6)}px">`); onChange(); };
-          r.readAsDataURL(file.getAsFile());
+          const blob = fileItem ? fileItem.getAsFile() : null;           // must be taken now, not later
+          onFiles().then((handled) => { if (!handled && blob) insertPicture(blob); });
           return;
         }
-        const html = dt.getData('text/html');
+        if (fileItem) {
+          e.preventDefault();
+          insertPicture(fileItem.getAsFile());
+          return;
+        }
         e.preventDefault();
         if (html) document.execCommand('insertHTML', false, PasteSanitizer.clean(html));
-        else document.execCommand('insertText', false, dt.getData('text/plain'));
+        else document.execCommand('insertText', false, text);
         onChange();
       });
     }

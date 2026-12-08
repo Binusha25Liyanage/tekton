@@ -39,37 +39,51 @@ class TektonApp:
         os.chdir(BASE_DIR)
         from core.shell import Branding, DesktopIntegration
         from app.bridge import Bridge
+        from app.window_chrome import WindowChrome
         DesktopIntegration.set_taskbar_identity()     # own taskbar button (before any window)
         self.icon = Branding.ensure_icon()             # rebuilds icons when assets/logo.png changes
-        self.bridge = Bridge()
+        self.chrome = WindowChrome()                   # frameless window: our own title bar + controls
+        self.bridge = Bridge(chrome=self.chrome)
         self.debug = debug
         self.window = None
 
     def run(self):
         import webview
+        self._patch_webview2()
         self.window = webview.create_window(
             f"{APP_NAME} — {APP_SUBTITLE}", "web/index.html", js_api=self.bridge,
-            width=self.WIDTH, height=self.HEIGHT, min_size=self.MIN_SIZE, background_color="#E9E2D4")
+            width=self.WIDTH, height=self.HEIGHT, min_size=self.MIN_SIZE, background_color="#E9E2D4",
+            frameless=True, easy_drag=False)              # no Windows title bar; the top bar drags the window
+        self.chrome.attach(self.window)                   # fit + centre on show, maximise, resize, rounded corners
         self.bridge.attach(self.window)
         self.window.events.closing += self._on_closing
         self.window.events.closed += self.bridge.shutdown
-        self.window.events.loaded += self._enable_context_menu
         webview.start(http_server=True, debug=self.debug, icon=self.icon)
 
-    def _enable_context_menu(self):
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _patch_webview2():
         """pywebview switches off the browser's right-click menu unless debug is on. The Documents editor
-        needs it (spelling suggestions, cut / copy / paste), so turn it back on for WebView2;
-        the page itself blocks the menu everywhere except text fields and the editor."""
+        needs it (spelling suggestions, cut / copy / paste), so switch it back on inside pywebview's own
+        WebView2 set-up — that code already runs on the window's thread, so nothing can deadlock.
+        (The page itself blocks the menu everywhere except text fields and the editor.)"""
         try:
-            form = self.window.native
-            core = form.browser.webview.CoreWebView2
-            from System import Action                      # pythonnet, shipped with pywebview on Windows
+            from webview.platforms import edgechromium
+        except Exception:
+            return                                            # not Windows / not WebView2: nothing to do
+        original = edgechromium.EdgeChrome.on_webview_ready
+        if getattr(original, "_tekton", False):
+            return
 
-            def enable():
-                core.Settings.AreDefaultContextMenusEnabled = True
-            form.Invoke(Action(enable))
-        except Exception as e:                               # never fatal: only the right-click menu is missing
-            self.bridge.ui_log("INFO", f"Right-click menu not available: {e}")
+        def on_webview_ready(self, sender, args):
+            original(self, sender, args)
+            try:
+                if args.IsSuccess:
+                    sender.CoreWebView2.Settings.AreDefaultContextMenusEnabled = True
+            except Exception:
+                pass                                          # only the right-click menu is missing
+        on_webview_ready._tekton = True
+        edgechromium.EdgeChrome.on_webview_ready = on_webview_ready
 
     def _on_closing(self):
         if self.bridge.is_printing():

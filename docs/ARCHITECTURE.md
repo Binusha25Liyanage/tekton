@@ -1,4 +1,4 @@
-# TEKTON — Architecture & OOP Design (v3.2.0)
+# TEKTON — Architecture & OOP Design (v3.3.0)
 
 ## 1. Layers
 ```
@@ -55,6 +55,9 @@ The print engine only ever calls `doc.pages()`. It never checks which file type 
 | `DocxWriter` | Editor HTML → .docx. Re-uses the **original file as the base**, so page size, margins, headers, footers and styles survive. Writes complex-script fonts (Sinhala/Tamil). |
 | `NumberingBuilder` | Real Word lists: creates an abstract numbering + instance per list (bullets ●/○/▪, 1./a./A./i./I.), so every list restarts and nested levels cycle like Word. |
 | `PdfToWordConverter` | PDF → editor HTML (pdfplumber + pypdfium2): finds ruled **tables** first (header row, merged cells → colspan) and removes their words from the text flow, groups the remaining words into lines and paragraphs (`LineBuilder`: alignment, headings by size, bold/italic/colour runs), crops pictures, adds page breaks and estimates page size/margins. Returns a `ConversionResult` (html, page, statistics, warnings). |
+| `ClipboardFiles` | Reads files copied in File Explorer (CF_HDROP); folders are expanded in name order (max 200 items). |
+| `ItemImporter` | One file → description with thumbnail (for the order pop-up) and → editor HTML: pictures (EXIF-rotated, scaled to ≤2000px), PDF (via `PdfToWordConverter`), Word (via `DocxReader`, `WordAutomation` for old formats), Excel (openpyxl: used range, bold, fills, number formats as Excel shows them), CSV, PowerPoint (slides rendered as pictures), text. Dependencies are injected, so it is testable without Office. |
+| `WindowChrome` | Frameless window support: fit + centre on show, maximise to the working area (keeps the taskbar), resize via `SetWindowPos`, Windows 11 rounded corners/border. Form changes run with `BeginInvoke` on the window thread. |
 | `HtmlTree` / `HtmlNode` | Small HTML parser used by `DocxWriter`. |
 | `WordAutomation` | Microsoft Word via COM: .doc/.rtf → .docx, .docx → PDF, open in Word. |
 | `TemplateLibrary` | Built-in templates (`assets/templates`) + user templates (`%APPDATA%\Tekton\templates`). |
@@ -95,6 +98,9 @@ ParagraphTools               spacing, shading, borders, indents, sort, list styl
 FormatPainter                copy formatting → paint onto the next selection
 Structure                    repairs invalid nesting created by the browser (list inside <p>)
 FindReplace                  CSS Highlight API matches, replace one / all in place
+PasteOrderDialog             Arrange pasted items: number + drag & drop ordering, options
+CombineProgress              progress window while files are converted one by one
+WindowChrome (ui)            title bar buttons, double-click maximise, edge resize handles
 TemplatePickerDialog · InsertTableDialog · PromptDialog   (Dialog subclasses)
 WordEditorView               Documents screen controller (composes all of the above)
 App                          navigation, splash, event routing, shortcuts
@@ -128,5 +134,7 @@ App                          navigation, splash, event routing, shortcuts
 
 **Ribbon command:** button → `WordEditorView.run(act)` → `edit(fn)`: restore the selection (only if focus left the editor) → `history.commit()` → `fn()` → `Structure.normalize()` → `history.commit()` → refresh the ribbon state.
 
+**Combine files:** Ctrl+V in the editor → paste event carries "Files" → `Bridge.clipboard_files()` (CF_HDROP + thumbnails) → one file: inserted directly; several: `PasteOrderDialog` → for each item in order `Bridge.docs_import_item(path, options)` → `ItemImporter.to_html()` → HTML joined with the chosen separator (back-to-back page breaks merged) → one `insertHtml` = one undo step.
+
 ## 6. Testing approach
-The real `Bridge` runs behind a small local HTTP server with a fake `Printer` subclass and a fake `PrintJob`, which is possible because of dependency injection. Headless Chromium then drives the real UI: the queue, rules, per-file settings, preview, a print run with paper grouping and pause, and the PDF Studio (text, highlight, rectangle, pen, image, signature, search, page rotate/delete/blank, undo, Save As, Send to Print Queue) and Documents (templates, bold + size, table with Tab navigation and row insert, picture insert and resize, Save, opening a Legal .docx with header/footer/lists/image/Sinhala, editing and re-saving, Send to Print Queue, reopening from the queue). The v3.2 ribbon suite (`shoot_ribbon.py`, 29 checks) covers styles, change case, bullet/numbering styles, multilevel, sort, grow font, highlight/colour/small caps, sub/superscript toggle, format painter, line spacing/shading/borders, ¶ marks, undo/redo (ribbon and Ctrl+Z), table grid picker, contextual Table tab, cell shading, symbols/date/page break, find & replace (count, formatting kept, single undo step), Layout page setup and indents, saving .docx, opening a PDF with two tables (merged cell, picture) and PDF Studio → Convert to Word. The saved PDFs and .docx files are then checked: object positions, page size, header/footer, styles, runs, tables and images.
+The real `Bridge` runs behind a small local HTTP server with a fake `Printer` subclass and a fake `PrintJob`, which is possible because of dependency injection. Headless Chromium then drives the real UI: the queue, rules, per-file settings, preview, a print run with paper grouping and pause, and the PDF Studio (text, highlight, rectangle, pen, image, signature, search, page rotate/delete/blank, undo, Save As, Send to Print Queue) and Documents (templates, bold + size, table with Tab navigation and row insert, picture insert and resize, Save, opening a Legal .docx with header/footer/lists/image/Sinhala, editing and re-saving, Send to Print Queue, reopening from the queue). The v3.2 ribbon suite (`shoot_ribbon.py`, 29 checks) covers styles, change case, bullet/numbering styles, multilevel, sort, grow font, highlight/colour/small caps, sub/superscript toggle, format painter, line spacing/shading/borders, ¶ marks, undo/redo (ribbon and Ctrl+Z), table grid picker, contextual Table tab, cell shading, symbols/date/page break, find & replace (count, formatting kept, single undo step), Layout page setup and indents, saving .docx, opening a PDF with two tables (merged cell, picture) and PDF Studio → Convert to Word. The v3.3 suite (`shoot_combine.py`, 16 checks) covers the title bar (buttons, maximise/restore, edge resize), the paste pop-up (copy order, unsupported files left out, thumbnails, number ordering, drag & drop, remove, Alt+↓), combining 6 mixed files in order, single-file paste, screenshot paste, half-width pictures, one-step undo and saving the result as .docx. The saved PDFs and .docx files are then checked: object positions, page size, header/footer, styles, runs, tables and images.

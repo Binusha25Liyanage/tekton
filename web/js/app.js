@@ -26,6 +26,8 @@
       this.studio = new TK.PdfStudioView(this);
       this.docs = new TK.WordEditorView(this);
       this.wire();
+      this.chrome = new TK.WindowChrome();
+      this.chrome.init();                                  // title bar buttons, drag, resize edges
       this.splash(25, 'Loading settings…');
       const init = await api.init();
       this.choices = init.choices;

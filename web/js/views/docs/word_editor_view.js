@@ -181,7 +181,7 @@
       this.painter = new TK.FormatPainter(this);
       this.find = new TK.FindReplace(this);
       this.ribbon = new TK.Ribbon(this.el.ribbon, () => this.updateToolbar());
-      TK.PasteSanitizer.attach(this.el.editor, () => this.committed());
+      TK.PasteSanitizer.attach(this.el.editor, () => this.committed(), () => this.pasteCopiedFiles());
       this.fillSelects();
       this.bind();
       this.render();
@@ -217,6 +217,7 @@
         'dc-blankpage': () => this.insertHtml('<hr class="page-break"><p><br></p><hr class="page-break"><p><br></p>', { after: true }),
         'dc-rule': () => this.insertHtml('<hr><p><br></p>', { after: true }), 'dc-link': () => this.insertLink(),
         'dc-table-dialog': () => this.insertTable(),
+        'dc-combine': () => this.pickAndCombine(),
         // table tab
         'dc-tbl': () => this.edit(() => this.tables.run(btn.dataset.op)),
       };
@@ -659,9 +660,16 @@
     }
 
     /** Insert HTML at the caret. Blocks (tables, pictures, page breaks) go after a selection, never over it. */
-    insertHtml(html, { after = false } = {}) {
+    insertHtml(html, { after = false, newLine = false } = {}) {
       this.edit(() => {
         if (after) this.collapseToEnd();
+        if (newLine) {                                   // blocks start on their own line, like Word
+          const el = this.keeper.anchorElement();
+          const block = el && el.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,div');
+          if (block && block !== this.el.editor && (block.textContent.trim() || block.querySelector('img,table'))) {
+            document.execCommand('insertParagraph');
+          }
+        }
         document.execCommand('insertHTML', false, html);
       });
     }
@@ -723,6 +731,7 @@
       if (!this.doc) return;
       const c = await api.clipboard_read();
       if (!c) return TK.Toast.show('The clipboard is empty', 'warn');
+      if (c.files && c.files.items.length && mode !== 'text') return this.combine(c.files.items);
       if (mode === 'picture' || (mode === 'source' && !c.html && !c.text && c.image)) {
         if (!c.image) return TK.Toast.show('There is no picture on the clipboard', 'warn');
         const w = Math.round(Math.min(c.imageWidth || 400, this.el.editor.clientWidth * 0.7));
@@ -730,6 +739,71 @@
       }
       if (mode === 'text' || !c.html) return this.edit(() => document.execCommand('insertText', false, c.text || ''));
       return this.insertHtml(TK.PasteSanitizer.clean(c.html));
+    }
+
+    // =================================================================
+    //  combine files: copied in File Explorer → Ctrl+V, or Insert › Combine Files
+    // =================================================================
+    async pasteCopiedFiles() {
+      if (!this.doc) return false;
+      const res = await api.clipboard_files();
+      if (!res || !res.items.length) return false;
+      await this.combine(res.items);
+      return true;
+    }
+
+    async pickAndCombine() {
+      if (!this.doc) return;
+      const res = await api.docs_pick_files();
+      if (res && res.items.length) await this.combine(res.items, true);
+    }
+
+    /** One file → straight in. Several → "Arrange pasted items" pop-up first. */
+    async combine(items, alwaysAsk = false) {
+      const usable = items.filter((i) => i.ok);
+      if (!usable.length) {
+        return TK.ConfirmDialog.alert('Cannot paste these files', items.map((i) => `${i.name}: ${i.reason || 'not supported'}`).join('\n'), 'warn', 'file-x');
+      }
+      this.keeper.capture();
+      let plan;
+      if (items.length === 1 && !alwaysAsk) plan = { items: usable, separator: 'none', picture: 'fit', heading: false };
+      else plan = await TK.PasteOrderDialog.ask(items);
+      if (!plan) return null;
+      return this.runCombine(plan);
+    }
+
+    async runCombine(plan) {
+      const opts = { picture: plan.picture, heading: plan.heading, max_px: Math.max(200, Math.floor(this.el.editor.clientWidth - 4)) };
+      const sep = { page: '<hr class="page-break">', line: '<p><br></p>', none: '' }[plan.separator] ?? '';
+      const total = plan.items.length;
+      const progress = total > 1 ? new TK.CombineProgress(total).open() : null;
+      const parts = [], failed = [];
+      let half = [];                                               // "half width" pictures go two per line
+      const flushHalf = () => { if (half.length) { parts.push(`<p>${half.join('&nbsp;')}</p>`); half = []; } };
+      for (let i = 0; i < total; i++) {
+        const it = plan.items[i];
+        if (progress) { if (progress.cancelled) break; progress.step(i, it.name); }
+        const res = await api.docs_import_item(it.path, opts);
+        if (!res || res.error) { failed.push(`${it.name}: ${res ? res.error : 'no answer'}`); continue; }
+        if (plan.picture === 'half' && res.kind === 'image' && !plan.heading) {
+          half.push(res.html.replace(/^<p[^>]*>|<\/p>$/g, ''));
+          if (half.length === 2) flushHalf();
+          continue;
+        }
+        flushHalf();
+        parts.push(res.html);
+      }
+      flushHalf();
+      if (progress) { progress.step(total, 'done'); progress.close(); }
+      if (parts.length) {
+        let html = parts.map((p, k) => (k ? sep : '') + p).join('') + '<p><br></p>';
+        // an item that already ends with a page break + a "new page" separator would leave a blank page
+        html = html.replace(/(<hr class="page-break">(\s*<p><br><\/p>)*\s*){2,}/g, '<hr class="page-break">');
+        this.insertHtml(html, { after: true, newLine: true });      // one undo step for the whole combine
+        TK.Toast.show(`Added ${parts.length === total ? `all ${total}` : `${parts.length} of ${total}`} item${total === 1 ? '' : 's'} — Ctrl+Z undoes it in one step`, 'ok', 4000);
+      }
+      if (failed.length) TK.ConfirmDialog.alert('Some files could not be added', failed.join('\n\n'), 'warn', 'file-x');
+      return parts.length;
     }
 
     undo() {
