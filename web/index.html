@@ -22,7 +22,7 @@
         </div>
         <div class="flex items-center justify-between">
           <span id="splash-text" class="font-mono text-mono-xs text-light-on-surface-variant">Starting…</span>
-          <span class="font-mono text-mono-xs text-light-on-surface-variant"><span class="app-version">v3.1.0</span> · Lakmee Holdings · IT</span>
+          <span class="font-mono text-mono-xs text-light-on-surface-variant"><span class="app-version">v3.2.0</span> · Lakmee Holdings · IT</span>
         </div>
       </div>
     </main>
@@ -52,7 +52,7 @@
       <button type="button" class="side-nav" data-nav="studio" title="PDF Studio (Ctrl+2)"><i data-lucide="file-pen-line" class="w-5 h-5"></i><span>PDF Studio</span></button>
       <button type="button" class="side-nav" data-nav="docs" title="Documents (Ctrl+3)"><i data-lucide="file-text" class="w-5 h-5"></i><span>Documents</span></button>
       <div class="flex-1"></div>
-      <span class="text-center font-mono text-mono-xs text-light-outline-variant app-version">v3.1.0</span>
+      <span class="text-center font-mono text-mono-xs text-light-outline-variant app-version">v3.2.0</span>
     </nav>
 
     <!-- ============================ VIEW: PRINT QUEUE ============================ -->
@@ -237,6 +237,7 @@
           <button type="button" class="btn btn-strong" data-act="st-save" data-needs-doc title="Save (Ctrl+S)"><i data-lucide="save" class="w-4 h-4 text-bronze"></i><span>Save</span></button>
           <button type="button" class="btn" data-act="st-save-as" data-needs-doc title="Save as (Ctrl+Shift+S)"><span>Save As…</span></button>
           <button type="button" class="btn" data-act="st-send" data-needs-doc title="Save a copy and add it to the print queue"><i data-lucide="send" class="w-4 h-4 text-bronze"></i><span>Send to Print Queue</span></button>
+          <button type="button" class="btn" data-act="st-to-word" data-needs-doc title="Convert these pages to an editable Word document — text, tables and pictures"><i data-lucide="file-type-2" class="w-4 h-4 text-bronze"></i><span>Convert to Word</span></button>
           <span class="divider-v"></span>
           <button type="button" class="btn-icon" data-act="st-undo" title="Undo (Ctrl+Z)" disabled><i data-lucide="undo-2" class="w-4 h-4"></i></button>
           <button type="button" class="btn-icon" data-act="st-redo" title="Redo (Ctrl+Y)" disabled><i data-lucide="redo-2" class="w-4 h-4"></i></button>
@@ -295,71 +296,14 @@
 
     <!-- ============================ VIEW: DOCUMENTS ============================ -->
     <section id="view-docs" class="view flex-1 flex flex-col min-w-0" hidden>
-      <!-- file toolbar -->
-      <nav class="dc-toolbar bg-parchment border-b border-granite px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm shrink-0">
-        <div class="flex flex-wrap items-center gap-gutter-xs">
-          <button type="button" class="btn" data-act="dc-new" title="New from template (Ctrl+N)"><i data-lucide="file-plus" class="w-4 h-4 text-granite"></i><span>New</span></button>
-          <button type="button" class="btn" data-act="dc-open" title="Open .docx / .doc / .rtf / .txt (Ctrl+O)"><i data-lucide="folder-open" class="w-4 h-4 text-granite"></i><span>Open</span></button>
-          <span class="divider-v"></span>
-          <button type="button" class="btn btn-strong" data-act="dc-save" data-needs-doc title="Save (Ctrl+S)"><i data-lucide="save" class="w-4 h-4 text-bronze"></i><span>Save</span></button>
-          <button type="button" class="btn" data-act="dc-save-as" data-needs-doc title="Save as .docx or .pdf (Ctrl+Shift+S)"><span>Save As…</span></button>
-          <button type="button" class="btn" data-act="dc-pdf" data-needs-doc title="Export a PDF copy (uses Microsoft Word)"><i data-lucide="file-down" class="w-4 h-4 text-granite"></i><span>Export PDF</span></button>
-          <button type="button" class="btn" data-act="dc-send" data-needs-doc title="Add to the print queue (Ctrl+P)"><i data-lucide="send" class="w-4 h-4 text-bronze"></i><span>Send to Print Queue</span></button>
-          <button type="button" class="btn" data-act="dc-word" data-needs-doc title="Open in Microsoft Word for advanced layout"><i data-lucide="external-link" class="w-4 h-4 text-granite"></i><span>Open in Word</span></button>
-          <button type="button" class="btn" data-act="dc-template" data-needs-doc title="Save this document as a reusable template"><i data-lucide="layout-template" class="w-4 h-4 text-granite"></i><span>Save as Template</span></button>
-        </div>
-        <div class="flex items-center gap-gutter-xs">
-          <label class="text-body-sm text-light-on-surface-variant">Page</label>
-          <select id="dc-paper" class="field !py-0.5 w-24" data-needs-doc></select>
-          <button type="button" id="dc-orient" class="btn !py-0.5" data-act="dc-orient-toggle" data-needs-doc title="Portrait / Landscape">Portrait</button>
-          <select id="dc-margins" class="field !py-0.5 w-28" data-needs-doc title="Margins"></select>
-          <span class="divider-v"></span>
-          <select id="dc-zoom" class="field !py-0.5 w-24 font-mono" data-needs-doc>
-            <option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="fit">Fit width</option>
-          </select>
-        </div>
-      </nav>
-      <!-- format toolbar -->
-      <div class="dc-toolbar bg-limestone border-b border-granite px-gutter-lg py-1.5 flex flex-wrap items-center gap-1 shrink-0">
-        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="undo" title="Undo (Ctrl+Z)" data-needs-doc><i data-lucide="undo-2" class="w-4 h-4"></i></button>
-        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="redo" title="Redo (Ctrl+Y)" data-needs-doc><i data-lucide="redo-2" class="w-4 h-4"></i></button>
-        <span class="divider-v"></span>
-        <select id="dc-block" class="field !py-0.5 w-[104px]" title="Paragraph style" data-needs-doc></select>
-        <select id="dc-font" class="field !py-0.5 w-32" title="Font" data-needs-doc></select>
-        <select id="dc-size" class="field !py-0.5 w-16 font-mono" title="Font size (pt)" data-needs-doc></select>
-        <span class="divider-v"></span>
-        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="bold" title="Bold (Ctrl+B)" data-needs-doc><i data-lucide="bold" class="w-4 h-4"></i></button>
-        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="italic" title="Italic (Ctrl+I)" data-needs-doc><i data-lucide="italic" class="w-4 h-4"></i></button>
-        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="underline" title="Underline (Ctrl+U)" data-needs-doc><i data-lucide="underline" class="w-4 h-4"></i></button>
-        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="strikeThrough" title="Strikethrough" data-needs-doc><i data-lucide="strikethrough" class="w-4 h-4"></i></button>
-        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="superscript" title="Superscript" data-needs-doc><i data-lucide="superscript" class="w-4 h-4"></i></button>
-        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="subscript" title="Subscript" data-needs-doc><i data-lucide="subscript" class="w-4 h-4"></i></button>
-        <label class="dc-btn dc-color" title="Text colour"><i data-lucide="baseline" class="w-4 h-4"></i><input type="color" id="dc-color" value="#A4442F" data-needs-doc></label>
-        <label class="dc-btn dc-color" title="Highlight colour"><i data-lucide="highlighter" class="w-4 h-4"></i><input type="color" id="dc-hilite" value="#FFF2A8" data-needs-doc></label>
-        <span class="divider-v"></span>
-        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="justifyLeft" title="Align left" data-needs-doc><i data-lucide="align-left" class="w-4 h-4"></i></button>
-        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="justifyCenter" title="Centre" data-needs-doc><i data-lucide="align-center" class="w-4 h-4"></i></button>
-        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="justifyRight" title="Align right" data-needs-doc><i data-lucide="align-right" class="w-4 h-4"></i></button>
-        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="justifyFull" title="Justify" data-needs-doc><i data-lucide="align-justify" class="w-4 h-4"></i></button>
-        <span class="divider-v"></span>
-        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="insertUnorderedList" title="Bullets" data-needs-doc><i data-lucide="list" class="w-4 h-4"></i></button>
-        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="insertOrderedList" title="Numbering" data-needs-doc><i data-lucide="list-ordered" class="w-4 h-4"></i></button>
-        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="outdent" title="Decrease indent" data-needs-doc><i data-lucide="indent-decrease" class="w-4 h-4"></i></button>
-        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="indent" title="Increase indent" data-needs-doc><i data-lucide="indent-increase" class="w-4 h-4"></i></button>
-        <span class="divider-v"></span>
-        <button type="button" class="dc-btn" data-act="dc-image" title="Insert picture at the cursor" data-needs-doc><i data-lucide="image-plus" class="w-4 h-4"></i><span>Picture</span></button>
-        <button type="button" class="dc-btn" data-act="dc-table" title="Insert table" data-needs-doc><i data-lucide="table" class="w-4 h-4"></i><span>Table</span></button>
-        <button type="button" class="dc-btn" data-act="dc-pagebreak" title="Page break" data-needs-doc><i data-lucide="file-minus-2" class="w-4 h-4"></i></button>
-        <button type="button" class="dc-btn" data-act="dc-rule" title="Horizontal line" data-needs-doc><i data-lucide="minus" class="w-4 h-4"></i></button>
-        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="removeFormat" title="Clear formatting" data-needs-doc><i data-lucide="remove-formatting" class="w-4 h-4"></i></button>
-        <span id="dc-table-tools" class="flex items-center gap-1 ml-1 pl-2 border-l border-light-outline-variant" hidden>
-          <span class="text-label-sm text-light-on-surface-variant mr-1">TABLE</span>
-          <button type="button" class="dc-btn" data-act="dc-tbl" data-op="row-below" title="Insert row below"><i data-lucide="between-horizontal-end" class="w-4 h-4"></i></button>
-          <button type="button" class="dc-btn" data-act="dc-tbl" data-op="col-right" title="Insert column right"><i data-lucide="between-vertical-end" class="w-4 h-4"></i></button>
-          <button type="button" class="dc-btn" data-act="dc-tbl" data-op="row-delete" title="Delete row"><i data-lucide="rows-3" class="w-4 h-4"></i><span>−row</span></button>
-          <button type="button" class="dc-btn" data-act="dc-tbl" data-op="col-delete" title="Delete column"><i data-lucide="columns-3" class="w-4 h-4"></i><span>−col</span></button>
-          <button type="button" class="dc-btn !text-terracotta" data-act="dc-tbl" data-op="delete" title="Delete table"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-        </span>
+      <!-- ribbon (Word-style) -->
+      <div id="dc-ribbon" class="rb shrink-0">
+        <div class="rb-tabs"><div class="rb-qa-bar"><button type="button" class="rb-qa" data-act="dc-save"  title="Save (Ctrl+S)" data-needs-doc><i data-lucide="save" class="w-4 h-4"></i></button><button type="button" class="rb-qa" data-act="dc-undo"  title="Undo (Ctrl+Z)" data-needs-doc><i data-lucide="undo-2" class="w-4 h-4"></i></button><button type="button" class="rb-qa" data-act="dc-redo"  title="Redo (Ctrl+Y)" data-needs-doc><i data-lucide="redo-2" class="w-4 h-4"></i></button></div><button type="button" class="rb-tab" data-tab="file">File</button><button type="button" class="rb-tab is-active" data-tab="home">Home</button><button type="button" class="rb-tab" data-tab="insert">Insert</button><button type="button" class="rb-tab" data-tab="layout">Layout</button><button type="button" class="rb-tab" data-tab="table" hidden>Table</button><span class="flex-1"></span><span id="dc-title" class="rb-doc-title"></span></div>
+        <div class="rb-panel" data-panel="file" hidden><div class="rb-group"><div class="rb-body"><button type="button" class="rb-big" data-act="dc-new"  title="New from template (Ctrl+N)"><i data-lucide="file-plus" class="w-6 h-6"></i><span>New</span></button><button type="button" class="rb-big" data-act="dc-open"  title="Open Word, PDF, RTF or text (Ctrl+O)"><i data-lucide="folder-open" class="w-6 h-6"></i><span>Open</span></button><button type="button" class="rb-big" data-act="dc-close"  title="Close document" data-needs-doc><i data-lucide="x-square" class="w-6 h-6"></i><span>Close</span></button></div><div class="rb-label">Document</div></div><div class="rb-group"><div class="rb-body"><button type="button" class="rb-big" data-act="dc-save"  title="Save (Ctrl+S)" data-needs-doc><i data-lucide="save" class="w-6 h-6"></i><span>Save</span></button><div class="rb-col"><button type="button" class="rb-btn" data-act="dc-save-as"  title="Save as .docx or .pdf (Ctrl+Shift+S)" data-needs-doc><i data-lucide="save-all" class="w-4 h-4"></i><span>Save As…</span></button><button type="button" class="rb-btn" data-act="dc-template"  title="Save this document as a reusable template" data-needs-doc><i data-lucide="layout-template" class="w-4 h-4"></i><span>Save as Template</span></button></div></div><div class="rb-label">Save</div></div><div class="rb-group"><div class="rb-body"><button type="button" class="rb-big" data-act="dc-send"  title="Add to the print queue (Ctrl+P)" data-needs-doc><i data-lucide="send" class="w-6 h-6"></i><span>Print Queue</span></button><div class="rb-col"><button type="button" class="rb-btn" data-act="dc-pdf"  title="Export a PDF copy (uses Microsoft Word)" data-needs-doc><i data-lucide="file-down" class="w-4 h-4"></i><span>Export PDF</span></button><button type="button" class="rb-btn" data-act="dc-word"  title="Open in Microsoft Word for advanced layout" data-needs-doc><i data-lucide="external-link" class="w-4 h-4"></i><span>Open in Word</span></button></div></div><div class="rb-label">Share</div></div></div>
+        <div class="rb-panel" data-panel="home"><div class="rb-group rb-compact"><div class="rb-body"><span class="rb-split-v"><button type="button" class="rb-big" data-act="dc-paste"  title="Paste (Ctrl+V)" data-needs-doc><i data-lucide="clipboard-paste" class="w-6 h-6"></i><span>Paste</span></button><button type="button" class="rb-caret" data-act="dc-menu" data-menu="paste" title="Paste options" data-needs-doc><i data-lucide="chevron-down" class="w-3 h-3"></i></button></span><div class="rb-col"><button type="button" class="rb-btn" data-act="dc-cut"  title="Cut (Ctrl+X)" data-needs-doc><i data-lucide="scissors" class="w-4 h-4"></i><span>Cut</span></button><button type="button" class="rb-btn" data-act="dc-copy"  title="Copy (Ctrl+C)" data-needs-doc><i data-lucide="copy" class="w-4 h-4"></i><span>Copy</span></button><button type="button" class="rb-btn" data-act="dc-painter"  title="Format Painter — click once, or double-click to keep it on" data-needs-doc><i data-lucide="paintbrush" class="w-4 h-4"></i><span>Format Painter</span></button></div></div><div class="rb-label">Clipboard</div></div><div class="rb-group"><div class="rb-body"><div class="rb-col"><div class="rb-row"><select id="dc-font" class="field rb-field w-36" title="Font" data-needs-doc></select><select id="dc-size" class="field rb-field w-16 font-mono" title="Font size (pt)" data-needs-doc></select><button type="button" class="rb-btn" data-act="dc-grow"  title="Increase font size (Ctrl+])" data-needs-doc><i data-lucide="a-arrow-up" class="w-4 h-4"></i></button><button type="button" class="rb-btn" data-act="dc-shrink"  title="Decrease font size (Ctrl+[)" data-needs-doc><i data-lucide="a-arrow-down" class="w-4 h-4"></i></button><span class="rb-vsep"></span><button type="button" class="rb-btn" data-act="dc-menu" data-menu="case" title="Change case" data-needs-doc><i data-lucide="case-sensitive" class="w-4 h-4"></i><i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i></button><button type="button" class="rb-btn" data-act="dc-clear"  title="Clear all formatting" data-needs-doc><i data-lucide="remove-formatting" class="w-4 h-4"></i></button></div><div class="rb-row"><button type="button" class="rb-btn" data-act="dc-cmd" data-cmd="bold" title="Bold (Ctrl+B)" data-needs-doc><i data-lucide="bold" class="w-4 h-4"></i></button><button type="button" class="rb-btn" data-act="dc-cmd" data-cmd="italic" title="Italic (Ctrl+I)" data-needs-doc><i data-lucide="italic" class="w-4 h-4"></i></button><button type="button" class="rb-btn" data-act="dc-cmd" data-cmd="underline" title="Underline (Ctrl+U)" data-needs-doc><i data-lucide="underline" class="w-4 h-4"></i></button><button type="button" class="rb-btn" data-act="dc-cmd" data-cmd="strikeThrough" title="Strikethrough" data-needs-doc><i data-lucide="strikethrough" class="w-4 h-4"></i></button><button type="button" class="rb-btn" data-act="dc-cmd" data-cmd="subscript" title="Subscript" data-needs-doc><i data-lucide="subscript" class="w-4 h-4"></i></button><button type="button" class="rb-btn" data-act="dc-cmd" data-cmd="superscript" title="Superscript" data-needs-doc><i data-lucide="superscript" class="w-4 h-4"></i></button><span class="rb-vsep"></span><button type="button" class="rb-btn" data-act="dc-menu" data-menu="effects" title="Text effects (caps, small caps)" data-needs-doc><i data-lucide="sparkles" class="w-4 h-4"></i><i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i></button><span class="rb-split"><button type="button" class="rb-btn" data-act="dc-hilite"  title="Text highlight colour" data-needs-doc><i data-lucide="highlighter" class="w-4 h-4"></i></button><button type="button" class="rb-caret" data-act="dc-menu" data-menu="hilite" title="Text highlight colour options" data-needs-doc><i data-lucide="chevron-down" class="w-3 h-3"></i></button></span><span class="rb-split"><button type="button" class="rb-btn" data-act="dc-color"  title="Font colour" data-needs-doc><i data-lucide="baseline" class="w-4 h-4"></i></button><button type="button" class="rb-caret" data-act="dc-menu" data-menu="color" title="Font colour options" data-needs-doc><i data-lucide="chevron-down" class="w-3 h-3"></i></button></span></div></div></div><div class="rb-label">Font</div></div><div class="rb-group"><div class="rb-body"><div class="rb-col"><div class="rb-row"><span class="rb-split"><button type="button" class="rb-btn" data-act="dc-bullets"  title="Bullets" data-needs-doc><i data-lucide="list" class="w-4 h-4"></i></button><button type="button" class="rb-caret" data-act="dc-menu" data-menu="bullets" title="Bullets options" data-needs-doc><i data-lucide="chevron-down" class="w-3 h-3"></i></button></span><span class="rb-split"><button type="button" class="rb-btn" data-act="dc-numbering"  title="Numbering" data-needs-doc><i data-lucide="list-ordered" class="w-4 h-4"></i></button><button type="button" class="rb-caret" data-act="dc-menu" data-menu="numbering" title="Numbering options" data-needs-doc><i data-lucide="chevron-down" class="w-3 h-3"></i></button></span><button type="button" class="rb-btn" data-act="dc-menu" data-menu="multilevel" title="Multilevel list" data-needs-doc><i data-lucide="list-tree" class="w-4 h-4"></i><i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i></button><span class="rb-vsep"></span><button type="button" class="rb-btn" data-act="dc-cmd" data-cmd="outdent" title="Decrease indent" data-needs-doc><i data-lucide="indent-decrease" class="w-4 h-4"></i></button><button type="button" class="rb-btn" data-act="dc-cmd" data-cmd="indent" title="Increase indent" data-needs-doc><i data-lucide="indent-increase" class="w-4 h-4"></i></button><span class="rb-vsep"></span><button type="button" class="rb-btn" data-act="dc-menu" data-menu="sort" title="Sort" data-needs-doc><i data-lucide="arrow-down-a-z" class="w-4 h-4"></i><i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i></button><button type="button" class="rb-btn" data-act="dc-marks"  title="Show / hide ¶ marks" data-needs-doc><i data-lucide="pilcrow" class="w-4 h-4"></i></button></div><div class="rb-row"><button type="button" class="rb-btn" data-act="dc-cmd" data-cmd="justifyLeft" title="Align left (Ctrl+L)" data-needs-doc><i data-lucide="align-left" class="w-4 h-4"></i></button><button type="button" class="rb-btn" data-act="dc-cmd" data-cmd="justifyCenter" title="Centre (Ctrl+E)" data-needs-doc><i data-lucide="align-center" class="w-4 h-4"></i></button><button type="button" class="rb-btn" data-act="dc-cmd" data-cmd="justifyRight" title="Align right (Ctrl+R)" data-needs-doc><i data-lucide="align-right" class="w-4 h-4"></i></button><button type="button" class="rb-btn" data-act="dc-cmd" data-cmd="justifyFull" title="Justify (Ctrl+J)" data-needs-doc><i data-lucide="align-justify" class="w-4 h-4"></i></button><span class="rb-vsep"></span><button type="button" class="rb-btn" data-act="dc-menu" data-menu="spacing" title="Line and paragraph spacing" data-needs-doc><i data-lucide="between-horizontal-start" class="w-4 h-4"></i><i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i></button><span class="rb-split"><button type="button" class="rb-btn" data-act="dc-shade"  title="Shading" data-needs-doc><i data-lucide="paint-bucket" class="w-4 h-4"></i></button><button type="button" class="rb-caret" data-act="dc-menu" data-menu="shade" title="Shading options" data-needs-doc><i data-lucide="chevron-down" class="w-3 h-3"></i></button></span><button type="button" class="rb-btn" data-act="dc-menu" data-menu="borders" title="Borders" data-needs-doc><i data-lucide="square-dashed-bottom" class="w-4 h-4"></i><i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i></button></div></div></div><div class="rb-label">Paragraph</div></div><div class="rb-group rb-group-fill"><div class="rb-body"><div id="dc-styles" class="rb-styles"></div></div><div class="rb-label">Styles</div></div><div class="rb-group rb-compact"><div class="rb-body"><div class="rb-col"><button type="button" class="rb-btn" data-act="dc-find"  title="Find (Ctrl+F)" data-needs-doc><i data-lucide="search" class="w-4 h-4"></i><span>Find</span></button><button type="button" class="rb-btn" data-act="dc-replace"  title="Replace (Ctrl+H)" data-needs-doc><i data-lucide="replace" class="w-4 h-4"></i><span>Replace</span></button><button type="button" class="rb-btn" data-act="dc-menu" data-menu="select" title="Select" data-needs-doc><i data-lucide="text-select" class="w-4 h-4"></i><span>Select</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i></button></div></div><div class="rb-label">Editing</div></div><div class="rb-group rb-mini"><div class="rb-body"><button type="button" class="rb-big" data-act="dc-dictate"  title="Dictate — Windows voice typing (Win+H)" data-needs-doc><i data-lucide="mic" class="w-6 h-6"></i><span>Dictate</span></button></div><div class="rb-label">Voice</div></div><div class="rb-group rb-mini"><div class="rb-body"><button type="button" class="rb-big is-on" data-act="dc-spell"  title="Spelling check on / off" data-needs-doc><i data-lucide="spell-check" class="w-6 h-6"></i><span>Spelling</span></button></div><div class="rb-label">Editor</div></div></div>
+        <div class="rb-panel" data-panel="insert" hidden><div class="rb-group"><div class="rb-body"><div class="rb-col"><button type="button" class="rb-btn" data-act="dc-blankpage"  title="Insert a blank page" data-needs-doc><i data-lucide="file-plus-2" class="w-4 h-4"></i><span>Blank Page</span></button><button type="button" class="rb-btn" data-act="dc-pagebreak"  title="Page break (Ctrl+Enter)" data-needs-doc><i data-lucide="file-minus-2" class="w-4 h-4"></i><span>Page Break</span></button></div></div><div class="rb-label">Pages</div></div><div class="rb-group"><div class="rb-body"><button type="button" class="rb-big" data-act="dc-menu" data-menu="table" title="Insert table" data-needs-doc><i data-lucide="table" class="w-6 h-6"></i><span>Table ▾</span></button></div><div class="rb-label">Tables</div></div><div class="rb-group"><div class="rb-body"><button type="button" class="rb-big" data-act="dc-image"  title="Insert a picture at the cursor" data-needs-doc><i data-lucide="image-plus" class="w-6 h-6"></i><span>Pictures</span></button><button type="button" class="rb-btn" data-act="dc-rule"  title="Horizontal line" data-needs-doc><i data-lucide="minus" class="w-4 h-4"></i><span>Line</span></button></div><div class="rb-label">Illustrations</div></div><div class="rb-group"><div class="rb-body"><button type="button" class="rb-big" data-act="dc-link"  title="Insert link (Ctrl+K)" data-needs-doc><i data-lucide="link" class="w-6 h-6"></i><span>Link</span></button></div><div class="rb-label">Links</div></div><div class="rb-group"><div class="rb-body"><div class="rb-col"><button type="button" class="rb-btn" data-act="dc-menu" data-menu="date" title="Insert date" data-needs-doc><i data-lucide="calendar" class="w-4 h-4"></i><span>Date & Time</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i></button><button type="button" class="rb-btn" data-act="dc-menu" data-menu="symbol" title="Insert symbol" data-needs-doc><i data-lucide="omega" class="w-4 h-4"></i><span>Symbol</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i></button></div></div><div class="rb-label">Text</div></div></div>
+        <div class="rb-panel" data-panel="layout" hidden><div class="rb-group"><div class="rb-body"><button type="button" class="rb-btn" data-act="dc-menu" data-menu="margins" title="Margins" data-needs-doc><i data-lucide="square-dashed" class="w-4 h-4"></i><span>Margins</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i></button><button type="button" class="rb-btn" data-act="dc-menu" data-menu="orientation" title="Orientation" data-needs-doc><i data-lucide="rotate-ccw-square" class="w-4 h-4"></i><span>Orientation</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i></button><button type="button" class="rb-btn" data-act="dc-menu" data-menu="size" title="Paper size" data-needs-doc><i data-lucide="file" class="w-4 h-4"></i><span>Size</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i></button></div><div class="rb-label">Page Setup</div></div><div class="rb-group"><div class="rb-body"><div class="rb-col"><div class="rb-row"><span class="rb-lbl">Indent left</span><input id="dc-ind-left" type="number" step="0.25" min="0" class="field rb-field w-16 font-mono" data-needs-doc><span class="rb-unit">cm</span><span class="rb-lbl ml-3">Spacing before</span><input id="dc-sp-before" type="number" step="6" min="0" class="field rb-field w-16 font-mono" data-needs-doc><span class="rb-unit">pt</span></div><div class="rb-row"><span class="rb-lbl">Indent right</span><input id="dc-ind-right" type="number" step="0.25" min="0" class="field rb-field w-16 font-mono" data-needs-doc><span class="rb-unit">cm</span><span class="rb-lbl ml-3">Spacing after</span><input id="dc-sp-after" type="number" step="6" min="0" class="field rb-field w-16 font-mono" data-needs-doc><span class="rb-unit">pt</span></div></div></div><div class="rb-label">Paragraph</div></div><div class="rb-group"><div class="rb-body"><select id="dc-zoom" class="field rb-field w-24 font-mono" data-needs-doc><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="fit">Fit width</option></select></div><div class="rb-label">Zoom</div></div></div>
+        <div class="rb-panel" data-panel="table" hidden><div class="rb-group"><div class="rb-body"><div class="rb-col"><div class="rb-row"><button type="button" class="rb-btn" data-act="dc-tbl" data-op="row-above" title="Insert row above" data-needs-doc><i data-lucide="between-horizontal-start" class="w-4 h-4"></i><span>Insert Above</span></button><button type="button" class="rb-btn" data-act="dc-tbl" data-op="row-below" title="Insert row below" data-needs-doc><i data-lucide="between-horizontal-end" class="w-4 h-4"></i><span>Insert Below</span></button></div><div class="rb-row"><button type="button" class="rb-btn" data-act="dc-tbl" data-op="col-left" title="Insert column left" data-needs-doc><i data-lucide="between-vertical-start" class="w-4 h-4"></i><span>Insert Left</span></button><button type="button" class="rb-btn" data-act="dc-tbl" data-op="col-right" title="Insert column right" data-needs-doc><i data-lucide="between-vertical-end" class="w-4 h-4"></i><span>Insert Right</span></button></div></div></div><div class="rb-label">Rows & Columns</div></div><div class="rb-group"><div class="rb-body"><div class="rb-col"><button type="button" class="rb-btn" data-act="dc-tbl" data-op="row-delete" title="Delete row" data-needs-doc><i data-lucide="rows-3" class="w-4 h-4"></i><span>Delete Row</span></button><button type="button" class="rb-btn" data-act="dc-tbl" data-op="col-delete" title="Delete column" data-needs-doc><i data-lucide="columns-3" class="w-4 h-4"></i><span>Delete Column</span></button><button type="button" class="rb-btn" data-act="dc-tbl" data-op="delete" title="Delete table" data-needs-doc><i data-lucide="trash-2" class="w-4 h-4"></i><span>Delete Table</span></button></div></div><div class="rb-label">Delete</div></div><div class="rb-group"><div class="rb-body"><button type="button" class="rb-btn" data-act="dc-menu" data-menu="cellshade" title="Cell shading" data-needs-doc><i data-lucide="paint-bucket" class="w-4 h-4"></i><span>Shading</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i></button></div><div class="rb-label">Cell</div></div></div>
       </div>
 
       <!-- empty state: template gallery -->
@@ -369,12 +313,12 @@
             <img src="img/emblem.png" alt="" class="w-20 h-20 rounded-full opacity-40 grayscale">
             <div>
               <p class="font-headline text-headline-md text-ink">DOCUMENTS</p>
-              <p class="text-body-md text-light-on-surface-variant">Write letters, memos and notices, or open a Word file to edit it. Add pictures and tables anywhere, then save as Word or PDF, or send it straight to the print queue.</p>
+              <p class="text-body-md text-light-on-surface-variant">Write letters, memos and notices, or open a Word file — or a PDF, converted to Word with its tables — to edit it. Add pictures and tables anywhere, then save as Word or PDF, or send it straight to the print queue.</p>
             </div>
           </div>
           <div class="flex items-center justify-between mb-gutter-md">
             <h2 class="section-title">START FROM A TEMPLATE</h2>
-            <button type="button" class="btn-primary" data-act="dc-open"><i data-lucide="folder-open" class="w-4 h-4"></i>Open a Word file</button>
+            <button type="button" class="btn-primary" data-act="dc-open"><i data-lucide="folder-open" class="w-4 h-4"></i>Open Word or PDF</button>
           </div>
           <div id="dc-gallery" class="grid grid-cols-3 gap-gutter-md"></div>
           <p class="text-body-sm text-light-on-surface-variant mt-gutter-lg">Tip: in the Print Queue, select a Word file and click <b>Open to Edit</b>.</p>
@@ -382,7 +326,27 @@
       </div>
 
       <!-- editor -->
-      <div id="dc-work" class="flex-1 flex flex-col min-h-0" hidden>
+      <div id="dc-work" class="flex-1 flex flex-col min-h-0 relative" hidden>
+        <div id="dc-find" class="dc-find" hidden>
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="search" class="w-4 h-4 text-granite"></i>
+            <input id="dc-find-text" class="field rb-field w-56" placeholder="Find in document">
+            <span id="dc-find-count" class="font-mono text-mono-xs text-light-on-surface-variant w-20 text-right"></span>
+            <button type="button" class="rb-btn" data-find="prev" title="Previous (Shift+Enter)"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
+            <button type="button" class="rb-btn" data-find="next" title="Next (Enter)"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
+            <button type="button" class="rb-btn" data-find="close" title="Close (Esc)"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <div class="dc-find-repl flex items-center gap-1.5">
+            <i data-lucide="replace" class="w-4 h-4 text-granite"></i>
+            <input id="dc-repl-text" class="field rb-field w-56" placeholder="Replace with">
+            <button type="button" class="rb-btn" data-find="replace"><span>Replace</span></button>
+            <button type="button" class="rb-btn" data-find="all"><span>Replace All</span></button>
+          </div>
+          <div class="flex items-center gap-3 text-body-sm text-light-on-surface-variant pl-6">
+            <label class="flex items-center gap-1"><input type="checkbox" id="dc-find-case">Match case</label>
+            <label class="flex items-center gap-1"><input type="checkbox" id="dc-find-word">Whole words</label>
+          </div>
+        </div>
         <div id="dc-scroll" class="flex-1 bg-stone-canvas overflow-auto">
           <div class="py-gutter-xl px-gutter-xl flex justify-center min-w-fit">
             <div id="dc-sheet" class="dc-sheet">
@@ -394,7 +358,7 @@
         <div class="bg-parchment border-t border-light-outline-variant px-gutter-lg py-1 flex items-center justify-between gap-gutter-md shrink-0">
           <div class="flex items-center gap-gutter-sm min-w-0">
             <button type="button" class="btn-icon !w-6 !h-6" data-act="dc-close" title="Close document" data-needs-doc><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
-            <span id="dc-title" class="font-medium text-body-md text-ink truncate max-w-[360px]">No document</span>
+            <span id="dc-page-label" class="text-body-sm text-light-on-surface-variant whitespace-nowrap"></span>
             <span id="dc-stats" class="font-mono text-mono-xs text-light-on-surface-variant whitespace-nowrap"></span>
           </div>
           <span class="text-body-sm text-light-on-surface-variant">Page guides are approximate — Word decides the final page breaks. Complex layouts: use <b>Open in Word</b>.</span>
@@ -406,7 +370,7 @@
   <!-- ============================ STATUS BAR ============================ -->
   <div class="bg-limestone border-t border-light-outline-variant px-gutter-lg py-1 flex items-center justify-between text-body-sm text-light-on-surface-variant shrink-0">
     <span id="status" class="font-mono text-mono-xs tabular-nums">No files</span>
-    <span class="font-mono text-mono-xs">TEKTON <span class="app-version">v3.1.0</span></span>
+    <span class="font-mono text-mono-xs">TEKTON <span class="app-version">v3.2.0</span></span>
   </div>
 
   <div id="preview-root"></div>
@@ -422,6 +386,10 @@
   <script src="js/views/studio/studio_model.js"></script>
   <script src="js/views/studio/pdf_studio_view.js"></script>
   <script src="js/views/docs/editor_tools.js"></script>
+  <script src="js/views/docs/ribbon.js"></script>
+  <script src="js/views/docs/editor_history.js"></script>
+  <script src="js/views/docs/format_tools.js"></script>
+  <script src="js/views/docs/find_replace.js"></script>
   <script src="js/views/docs/word_editor_view.js"></script>
   <script src="js/app.js"></script>
 </body>

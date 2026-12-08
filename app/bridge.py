@@ -25,6 +25,7 @@ from app.print_run import PrintRun
 from app.preview import PreviewService
 from app.studio import StudioSession
 from app.word import DocxReader, DocxWriter, WordAutomation, TemplateLibrary
+from app.pdf_convert import PdfToWordConverter
 
 
 class Bridge:
@@ -451,6 +452,19 @@ class Bridge:
     def studio_close(self):
         self._studio.close()
 
+    def studio_to_word(self, pages, name="document.pdf"):
+        """PDF Studio -> Documents: the pages as currently arranged (order, rotation, deletions,
+        annotations included) are saved to a temporary PDF and converted to an editable Word document."""
+        os.makedirs(WORK_DIR, exist_ok=True)
+        stem = os.path.splitext(os.path.basename(name))[0]
+        tmp = os.path.join(WORK_DIR, f"{stem}_to_word_{datetime.now():%H%M%S}.pdf")
+        try:
+            self._studio.save(pages, tmp)
+            return self._pdf_to_doc(tmp, name=f"{stem}.pdf")
+        except Exception as e:
+            self._log(ERROR, f"PDF Studio: Convert to Word failed: {e}")
+            return {"error": str(e)}
+
     # ==================================================================
     #  Documents (Word editor)
     # ==================================================================
@@ -473,14 +487,33 @@ class Bridge:
 
     def docs_open_dialog(self):
         res = self._dialog("OPEN", allow_multiple=False,
-                           file_types=("Documents (*.docx;*.doc;*.rtf;*.odt;*.txt)", "All files (*.*)"))
+                           file_types=("Documents (*.docx;*.doc;*.rtf;*.odt;*.txt;*.pdf)",
+                                       "Word documents (*.docx;*.doc)", "PDF files — convert to Word (*.pdf)",
+                                       "All files (*.*)"))
         return self.docs_open(res[0]) if res else None
+
+    def _pdf_to_doc(self, path, name=None):
+        """PDF -> editor HTML with tables, pictures and page setup (Phase 3)."""
+        name = name or os.path.basename(path)
+        self._log(STEP, f"Documents: converting {name} to Word (text, tables, pictures)…")
+        t0 = time.time()
+        res = PdfToWordConverter(path).convert()
+        self._log(OK, f"Documents: {name} converted in {time.time() - t0:.1f}s — {res.pages} page(s), "
+                      f"{res.tables} table(s), {res.images} picture(s)")
+        for w in res.warnings:
+            self._log(INFO, f"Documents: {w}")
+        stem = os.path.splitext(name)[0]
+        return {"name": f"{stem}.docx", "path": None, "base": None, "html": res.html, "page": res.page,
+                "converted": True, "stats": {"pages": res.pages, "tables": res.tables,
+                                             "images": res.images, "warnings": list(res.warnings)}}
 
     def docs_open(self, path):
         """Any editable document -> editor HTML (+ the .docx used as the base when saving)."""
         name = os.path.basename(path)
         ext = os.path.splitext(path)[1].lower()
         try:
+            if ext == ".pdf":
+                return self._pdf_to_doc(path)
             if ext == ".txt":
                 with open(path, encoding="utf-8", errors="replace") as f:
                     lines = f.read().splitlines()
@@ -582,6 +615,70 @@ class Bridge:
 
     def docs_pick_image(self):
         return self.studio_pick_image()
+
+    def clipboard_read(self):
+        """Clipboard for the ribbon's Paste button: HTML (with formatting), plain text and/or a picture."""
+        out = {"html": None, "text": None, "image": None, "imageWidth": None}
+        try:
+            import win32clipboard
+            fmt_html = win32clipboard.RegisterClipboardFormat("HTML Format")
+            win32clipboard.OpenClipboard()
+            try:
+                if win32clipboard.IsClipboardFormatAvailable(fmt_html):
+                    raw = win32clipboard.GetClipboardData(fmt_html)
+                    out["html"] = self._cf_html_fragment(raw)
+                if win32clipboard.IsClipboardFormatAvailable(win32clipboard.CF_UNICODETEXT):
+                    out["text"] = win32clipboard.GetClipboardData(win32clipboard.CF_UNICODETEXT)
+            finally:
+                win32clipboard.CloseClipboard()
+        except Exception as e:
+            self._log(INFO, f"Clipboard: text not readable ({e})")
+        try:
+            from PIL import ImageGrab
+            import base64, io
+            img = ImageGrab.grabclipboard()
+            if img is not None and hasattr(img, "save"):
+                buf = io.BytesIO()
+                img.convert("RGB").save(buf, "PNG")
+                out["image"] = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+                out["imageWidth"] = img.width
+        except Exception as e:
+            self._log(INFO, f"Clipboard: picture not readable ({e})")
+        if not any((out["html"], out["text"], out["image"])):
+            return None
+        return out
+
+    @staticmethod
+    def _cf_html_fragment(raw):
+        """Windows CF_HTML -> the copied fragment (between StartFragment / EndFragment)."""
+        if isinstance(raw, bytes):
+            data = raw
+        else:
+            data = raw.encode("utf-8", "surrogatepass")
+        text = data.decode("utf-8", "replace")
+        for a, b in (("<!--StartFragment-->", "<!--EndFragment-->"),):
+            if a in text and b in text:
+                return text.split(a, 1)[1].split(b, 1)[0]
+        import re
+        m_s, m_e = re.search(rb"StartFragment:(\d+)", data), re.search(rb"EndFragment:(\d+)", data)
+        if m_s and m_e:
+            return data[int(m_s.group(1)):int(m_e.group(1))].decode("utf-8", "replace")
+        return text
+
+    def start_dictation(self):
+        """Dictate: opens Windows voice typing (Win+H) — it types into the focused editor."""
+        try:
+            import win32api, win32con
+            VK_LWIN, VK_H = 0x5B, 0x48
+            win32api.keybd_event(VK_LWIN, 0, 0, 0)
+            win32api.keybd_event(VK_H, 0, 0, 0)
+            win32api.keybd_event(VK_H, 0, win32con.KEYEVENTF_KEYUP, 0)
+            win32api.keybd_event(VK_LWIN, 0, win32con.KEYEVENTF_KEYUP, 0)
+            self._log(INFO, "Documents: Windows voice typing started (Win+H)")
+            return {"ok": True}
+        except Exception as e:
+            return {"error": f"Could not start Windows voice typing ({e}). Press Win+H yourself, "
+                             "or turn it on in Settings → Time & language → Speech."}
 
     def item_editor(self, item_id):
         """Which editor opens a queue file: 'docs' for Word-type files, 'studio' for the rest."""

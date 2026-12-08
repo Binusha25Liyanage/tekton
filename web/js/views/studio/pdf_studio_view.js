@@ -55,6 +55,7 @@
         'st-save': () => this.save(false),
         'st-save-as': () => this.save(true),
         'st-send': () => this.sendToQueue(),
+        'st-to-word': () => this.toWord(),
         'st-undo': () => this.undo(),
         'st-redo': () => this.redo(),
         'st-zoom-in': () => this.stepZoom(1),
@@ -812,6 +813,15 @@
       this.app.queue.table.set(res.rows);
       this.app.navigate('queue');
       TK.Toast.show('Edited PDF added to the print queue');
+    }
+
+    /** Convert the pages (as arranged, with annotations) into an editable Word document. */
+    async toWord() {
+      if (!this.doc) return;
+      TK.Toast.show('Converting to Word — reading text, tables and pictures…', 'ok', 2500);
+      const res = await api.studio_to_word(this.doc.toJSON(), this.doc.name);
+      if (!res || res.error) return TK.ConfirmDialog.alert('Convert to Word failed', res ? res.error : 'Unknown error', 'danger', 'file-x');
+      return this.app.docs.openConverted(res);
     }
 
     // =================================================================

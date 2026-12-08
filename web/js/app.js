@@ -68,6 +68,11 @@
       });
       $('#chip').addEventListener('click', () => this.queue.run('check'));
       document.addEventListener('keydown', (e) => this.onKey(e));
+      // the browser's right-click menu only where it helps: the document editor (spelling) and text boxes
+      document.addEventListener('contextmenu', (e) => {
+        const ok = e.target.closest('#dc-editor, input, textarea, [contenteditable="true"]');
+        if (!ok) e.preventDefault();
+      });
     }
 
     navigate(view) {

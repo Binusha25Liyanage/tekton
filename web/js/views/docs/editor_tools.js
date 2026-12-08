@@ -15,6 +15,8 @@
       this.editor = editor;
       this.range = null;
       document.addEventListener('selectionchange', () => this.capture());
+      // selectionchange is asynchronous: also save the caret the moment it is set or the editor loses focus
+      ['mouseup', 'keyup', 'blur'].forEach((ev) => editor.addEventListener(ev, () => this.capture()));
     }
 
     capture() {
@@ -23,9 +25,13 @@
     }
 
     restore() {
+      const s = window.getSelection();
+      if (s.rangeCount && this.editor.contains(s.anchorNode) && document.activeElement === this.editor) {
+        this.capture();                // the live selection is in the editor: it is the newest, keep it
+        return;
+      }
       this.editor.focus({ preventScroll: true });
       if (!this.range) return;
-      const s = window.getSelection();
       s.removeAllRanges();
       s.addRange(this.range);
     }
@@ -33,8 +39,15 @@
     /** Element the caret is in (inside the editor). */
     anchorElement() {
       const s = window.getSelection();
-      let n = s.rangeCount && this.editor.contains(s.anchorNode) ? s.anchorNode : (this.range && this.range.startContainer);
-      if (!n) return null;
+      const live = s.rangeCount && this.editor.contains(s.anchorNode);
+      const r = live ? s.getRangeAt(0) : this.range;
+      if (!r) return null;
+      let n = r.startContainer;
+      // a selection that starts "between" nodes (e.g. just before a <span>) → the node it starts at
+      if (n.nodeType === 1 && n.childNodes[r.startOffset] && !r.collapsed) {
+        n = n.childNodes[r.startOffset];
+        while (n.nodeType === 1 && n.firstChild && !/^(IMG|BR|TABLE)$/.test(n.tagName)) n = n.firstChild;
+      }
       if (n.nodeType === 3) n = n.parentElement;
       return this.editor.contains(n) ? n : null;
     }

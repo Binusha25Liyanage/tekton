@@ -49,6 +49,7 @@ HIGHLIGHT_CSS = {
     WD_COLOR_INDEX.VIOLET: "#800080", WD_COLOR_INDEX.DARK_RED: "#800000", WD_COLOR_INDEX.DARK_YELLOW: "#808000",
     WD_COLOR_INDEX.GRAY_25: "#C0C0C0", WD_COLOR_INDEX.GRAY_50: "#808080", WD_COLOR_INDEX.BLACK: "#000000",
 }
+CSS_TO_HIGHLIGHT = {v.lstrip("#"): k for k, v in HIGHLIGHT_CSS.items()}   # ribbon highlight palette -> real Word highlight
 ALIGN_TO_CSS = {WD_ALIGN_PARAGRAPH.CENTER: "center", WD_ALIGN_PARAGRAPH.RIGHT: "right",
                 WD_ALIGN_PARAGRAPH.JUSTIFY: "justify"}
 CSS_TO_ALIGN = {"center": WD_ALIGN_PARAGRAPH.CENTER, "right": WD_ALIGN_PARAGRAPH.RIGHT,
@@ -175,44 +176,70 @@ class HtmlTree(HTMLParser):
 
 
 # =====================================================================
+#  OOXML element-order helpers (Word rejects files with elements out of schema order)
+# =====================================================================
+PPR_AFTER_PBDR = ("w:shd", "w:tabs", "w:suppressAutoHyphens", "w:kinsoku", "w:wordWrap", "w:overflowPunct",
+                  "w:topLinePunct", "w:autoSpaceDE", "w:autoSpaceDN", "w:bidi", "w:adjustRightInd", "w:snapToGrid",
+                  "w:spacing", "w:ind", "w:contextualSpacing", "w:mirrorIndents", "w:suppressOverlap", "w:jc",
+                  "w:textDirection", "w:textAlignment", "w:textboxTightWrap", "w:outlineLvl", "w:divId",
+                  "w:cnfStyle", "w:rPr", "w:sectPr", "w:pPrChange")
+PPR_AFTER_SHD = PPR_AFTER_PBDR[1:]
+RPR_AFTER_SHD = ("w:fitText", "w:vertAlign", "w:rtl", "w:cs", "w:em", "w:lang", "w:eastAsianLayout",
+                 "w:specVanish", "w:oMath")
+
+
+def _el(tag, **attrs):
+    e = OxmlElement(tag)
+    for k, v in attrs.items():
+        e.set(qn(f"w:{k}"), str(v))
+    return e
+
+
+# =====================================================================
 #  DOCX -> HTML
 # =====================================================================
 class DocxReader:
-    HEADING_STYLES = {"heading 1": "h1", "heading 2": "h2", "heading 3": "h3", "heading 4": "h4",
-                      "title": "h1", "subtitle": "h2", "quote": "blockquote", "intense quote": "blockquote"}
+    BLOCK_STYLES = {"heading 1": ("h1", None), "heading 2": ("h2", None), "heading 3": ("h3", None),
+                    "heading 4": ("h4", None), "title": ("p", "doc-title"), "subtitle": ("p", "doc-subtitle"),
+                    "no spacing": ("p", "no-spacing"), "quote": ("blockquote", None),
+                    "intense quote": ("blockquote", None)}
+    NUMFMT_CSS = {"decimal": "decimal", "lowerLetter": "lower-alpha", "upperLetter": "upper-alpha",
+                  "lowerRoman": "lower-roman", "upperRoman": "upper-roman"}
+    BULLET_CSS = {"o": "circle", "◦": "circle", "▪": "square", "■": "square", "§": "square", "": "square"}
 
     def __init__(self, path):
         self.path = path
         self.doc = Document(path)
-        self._numfmt_cache = {}
+        self._lvl_cache = {}
 
     # ---------- public ----------
     def to_html(self):
-        out = []
-        list_stack = []                     # [(tag, level)]
+        out, stack = [], []                 # stack of (tag, level, numId)
+
+        def close_to(level, same=None):
+            while stack and (stack[-1][1] > level or (stack[-1][1] == level and same and stack[-1][::2] != same)):
+                out.append(f"</{stack.pop()[0]}>")
+
         for el in self._body_blocks(self.doc.element.body):
             tag = el.tag.split("}")[1]
             if tag == "p":
                 p = Paragraph(el, self.doc._body)
                 info = self._list_info(p)
                 if info:
-                    ltag, lvl = info
-                    while list_stack and (list_stack[-1][1] > lvl or (list_stack[-1][1] == lvl and list_stack[-1][0] != ltag)):
-                        out.append(f"</{list_stack.pop()[0]}>")
-                    if not list_stack or list_stack[-1][1] < lvl:
-                        out.append(f"<{ltag}>")
-                        list_stack.append((ltag, lvl))
+                    ltag, lvl, num_id, css = info
+                    close_to(lvl, (ltag, num_id))
+                    if not stack or stack[-1][1] < lvl:
+                        style = f' style="list-style-type:{css}"' if css not in ("disc", "decimal") else ""
+                        out.append(f"<{ltag}{style}>")
+                        stack.append((ltag, lvl, num_id))
                     out.append(f"<li>{self._inline(p) or '<br>'}</li>")
                     continue
-                while list_stack:
-                    out.append(f"</{list_stack.pop()[0]}>")
+                close_to(-1)
                 out.append(self._paragraph(p))
             elif tag == "tbl":
-                while list_stack:
-                    out.append(f"</{list_stack.pop()[0]}>")
+                close_to(-1)
                 out.append(self._table(Table(el, self.doc._body)))
-        while list_stack:
-            out.append(f"</{list_stack.pop()[0]}>")
+        close_to(-1)
         return "".join(out) or "<p><br></p>"
 
     def page_setup(self):
@@ -234,33 +261,46 @@ class DocxReader:
                 if content is not None:
                     yield from DocxReader._body_blocks(content)
 
-    def _list_info(self, p):
+    def _num_pr(self, p):
         pPr = p._p.pPr
-        num_pr = pPr.numPr if pPr is not None else None
+        if pPr is not None and pPr.numPr is not None and pPr.numPr.numId is not None:
+            return pPr.numPr
+        st = p.style
+        while st is not None:                       # numbering defined by the paragraph style
+            spPr = st.element.pPr
+            if spPr is not None and spPr.numPr is not None and spPr.numPr.numId is not None:
+                return spPr.numPr
+            st = st.base_style
+        return None
+
+    def _list_info(self, p):
+        num_pr = self._num_pr(p)
         style = (p.style.name if p.style is not None else "").lower()
-        if num_pr is None or num_pr.numId is None:
+        if num_pr is None:
             if "list bullet" in style:
-                return "ul", self._style_level(style)
+                return "ul", self._style_level(style), "style", "disc"
             if "list number" in style:
-                return "ol", self._style_level(style)
+                return "ol", self._style_level(style), "style", "decimal"
             return None
         num_id = num_pr.numId.val
         lvl = num_pr.ilvl.val if num_pr.ilvl is not None else 0
         if num_id == 0:
             return None
-        fmt = self._numfmt(num_id, lvl)
-        return ("ul" if fmt in ("bullet", "none", None) else "ol"), lvl
+        fmt, text = self._level_def(num_id, lvl)
+        if fmt in ("bullet", "none", None):
+            return "ul", lvl, num_id, self.BULLET_CSS.get((text or "•")[:1], "disc")
+        return "ol", lvl, num_id, self.NUMFMT_CSS.get(fmt, "decimal")
 
     @staticmethod
     def _style_level(style):
         m = re.search(r"(\d)$", style)
         return int(m.group(1)) - 1 if m else 0
 
-    def _numfmt(self, num_id, lvl):
+    def _level_def(self, num_id, lvl):
         key = (num_id, lvl)
-        if key in self._numfmt_cache:
-            return self._numfmt_cache[key]
-        fmt = None
+        if key in self._lvl_cache:
+            return self._lvl_cache[key]
+        res = (None, None)
         try:
             numbering = self.doc.part.numbering_part.element
             num = numbering.find(f".//{qn('w:num')}[@{qn('w:numId')}='{num_id}']")
@@ -268,39 +308,76 @@ class DocxReader:
             absn = numbering.find(f".//{qn('w:abstractNum')}[@{qn('w:abstractNumId')}='{abs_id}']")
             lv = absn.find(f"{qn('w:lvl')}[@{qn('w:ilvl')}='{lvl}']")
             fmt = lv.find(qn("w:numFmt")).get(qn("w:val"))
+            txt = lv.find(qn("w:lvlText"))
+            res = (fmt, txt.get(qn("w:val")) if txt is not None else None)
         except Exception:
             pass
-        self._numfmt_cache[key] = fmt
-        return fmt
+        self._lvl_cache[key] = res
+        return res
 
-    def _paragraph(self, p):
-        style = (p.style.name if p.style is not None else "").lower()
-        tag = self.HEADING_STYLES.get(style, "p")
+    def _paragraph_css(self, p):
         css = []
         align = p.alignment if p.alignment is not None else (p.style.paragraph_format.alignment if p.style is not None else None)
         if align in ALIGN_TO_CSS:
             css.append(f"text-align:{ALIGN_TO_CSS[align]}")
-        ind = p.paragraph_format.left_indent
-        if ind:
-            css.append(f"margin-left:{round(ind / EMU_PER_PX)}px")
+        pf = p.paragraph_format
+        if pf.left_indent:
+            css.append(f"margin-left:{round(pf.left_indent / EMU_PER_PX)}px")
+        if pf.right_indent:
+            css.append(f"margin-right:{round(pf.right_indent / EMU_PER_PX)}px")
+        if pf.first_line_indent:
+            css.append(f"text-indent:{round(pf.first_line_indent / EMU_PER_PX)}px")
+        ls = pf.line_spacing
+        if isinstance(ls, float):
+            css.append(f"line-height:{ls:g}")
+        elif ls is not None:
+            css.append(f"line-height:{ls.pt:g}pt")
+        if pf.space_before is not None:
+            css.append(f"margin-top:{pf.space_before.pt:g}pt")
+        if pf.space_after is not None:
+            css.append(f"margin-bottom:{pf.space_after.pt:g}pt")
+        pPr = p._p.pPr
+        if pPr is not None:
+            shd = pPr.find(qn("w:shd"))
+            if shd is not None and shd.get(qn("w:fill")) not in (None, "auto", "FFFFFF"):
+                css.append(f"background-color:#{shd.get(qn('w:fill'))}")
+            bdr = pPr.find(qn("w:pBdr"))
+            if bdr is not None:
+                for side in ("top", "bottom", "left", "right"):
+                    b = bdr.find(qn(f"w:{side}"))
+                    if b is not None and b.get(qn("w:val")) not in (None, "none", "nil"):
+                        width = max(1, round(int(b.get(qn("w:sz")) or 4) / 6))
+                        col = b.get(qn("w:color"))
+                        col = "#" + col if col and col != "auto" else "#000"
+                        css.append(f"border-{side}:{width}px solid {col}")
+        return css
+
+    def _paragraph(self, p):
+        style = (p.style.name if p.style is not None else "").lower()
+        tag, cls = self.BLOCK_STYLES.get(style, ("p", None))
+        css = self._paragraph_css(p)
         inner, page_break = self._inline(p, with_breaks=True)
-        attr = f' style="{";".join(css)}"' if css else ""
+        attr = (f' class="{cls}"' if cls else "") + (f' style="{";".join(css)}"' if css else "")
         html = f"<{tag}{attr}>{inner or '<br>'}</{tag}>"
         if page_break:
             html += '<hr class="page-break">'
         return html
 
     def _table(self, t):
+        from docx.table import _Cell
         rows = []
-        for row in t.rows:
+        for tr in t._tbl.tr_lst:
             cells = []
-            seen = set()
-            for cell in row.cells:
-                if id(cell._tc) in seen:            # merged cells repeat
+            for tc in tr.tc_lst:
+                vmerge = tc.tcPr.vMerge if tc.tcPr is not None else None
+                if vmerge is not None and vmerge.val != "restart":
+                    cells.append('<td><br></td>')          # continued vertical merge: keep the grid
                     continue
-                seen.add(id(cell._tc))
+                cell = _Cell(tc, t)
                 body = "".join(self._paragraph(p) for p in cell.paragraphs)
-                cells.append(f"<td>{body}</td>")
+                span = tc.grid_span
+                cs = f' colspan="{span}"' if span and span > 1 else ""
+                cells.append(f"<td{cs}>{body}</td>")
             rows.append(f"<tr>{''.join(cells)}</tr>")
         return f'<table class="doc-table"><tbody>{"".join(rows)}</tbody></table>'
 
@@ -353,6 +430,10 @@ class DocxReader:
             pass
         if f.name:
             css.append(f"font-family:'{f.name}'")
+        if f.all_caps:
+            css.append("text-transform:uppercase")
+        if f.small_caps:
+            css.append("font-variant:small-caps")
         hl = None
         try:
             hl = HIGHLIGHT_CSS.get(f.highlight_color)
@@ -394,6 +475,72 @@ class DocxReader:
 
 
 # =====================================================================
+#  Word numbering (real bullet / number lists, restarting per list)
+# =====================================================================
+class NumberingBuilder:
+    BULLETS = {"disc": ("•", "Arial"), "circle": ("o", "Courier New"), "square": ("▪", "Arial")}
+    ORDERED = {"decimal": "decimal", "lower-alpha": "lowerLetter", "upper-alpha": "upperLetter",
+               "lower-roman": "lowerRoman", "upper-roman": "upperRoman", "lower-latin": "lowerLetter",
+               "upper-latin": "upperLetter"}
+    BULLET_CYCLE = ["disc", "circle", "square"]
+    ORDER_CYCLE = ["decimal", "lower-alpha", "lower-roman"]
+
+    def __init__(self, doc):
+        self.el = doc.part.numbering_part.element
+        abs_ids = [int(a.get(qn("w:abstractNumId"))) for a in self.el.findall(qn("w:abstractNum"))]
+        num_ids = [int(n.get(qn("w:numId"))) for n in self.el.findall(qn("w:num"))]
+        self.next_abs = max(abs_ids, default=0) + 1
+        self.next_num = max(num_ids, default=0) + 1
+
+    def _level(self, kind, style, lvl, at):
+        """Format for level `lvl`; the chosen `style` applies at level `at` (where the list sits)."""
+        if kind == "ul":
+            cyc = self.BULLET_CYCLE
+            start = cyc.index(style) if style in cyc else at % 3
+            char, font = self.BULLETS[cyc[(start + lvl - at) % 3]]
+            return "bullet", char, font
+        cyc = self.ORDER_CYCLE
+        if lvl == at and style in self.ORDERED:
+            name = style
+        else:
+            base = cyc.index(style) if style in cyc else at % 3
+            name = cyc[(base + lvl - at) % 3]
+        return self.ORDERED[name], f"%{lvl + 1}.", None
+
+    def new_list(self, kind, style=None, at_level=0):
+        aid, nid = self.next_abs, self.next_num
+        self.next_abs += 1
+        self.next_num += 1
+        absn = OxmlElement("w:abstractNum")
+        absn.set(qn("w:abstractNumId"), str(aid))
+        absn.append(_el("w:multiLevelType", val="hybridMultilevel"))
+        for lvl in range(9):
+            fmt, text, font = self._level(kind, style, lvl, at_level)
+            L = OxmlElement("w:lvl")
+            L.set(qn("w:ilvl"), str(lvl))
+            for e in (_el("w:start", val=1), _el("w:numFmt", val=fmt), _el("w:lvlText", val=text), _el("w:lvlJc", val="left")):
+                L.append(e)
+            pPr = OxmlElement("w:pPr")
+            pPr.append(_el("w:ind", left=720 * (lvl + 1), hanging=360))
+            L.append(pPr)
+            if font:
+                rPr = OxmlElement("w:rPr")
+                rPr.append(_el("w:rFonts", ascii=font, hAnsi=font, hint="default"))
+                L.append(rPr)
+            absn.append(L)
+        first_num = self.el.find(qn("w:num"))
+        if first_num is not None:
+            first_num.addprevious(absn)                # abstractNums must come before nums
+        else:
+            self.el.append(absn)
+        num = OxmlElement("w:num")
+        num.set(qn("w:numId"), str(nid))
+        num.append(_el("w:abstractNumId", val=aid))
+        self.el.append(num)
+        return nid
+
+
+# =====================================================================
 #  HTML -> DOCX
 # =====================================================================
 class DocxWriter:
@@ -401,7 +548,9 @@ class DocxWriter:
              "table", "hr", "pre", "section", "article", "header", "footer"}
     HEADINGS = {"h1": "Heading 1", "h2": "Heading 2", "h3": "Heading 3", "h4": "Heading 4",
                 "h5": "Heading 4", "h6": "Heading 4"}
-    HEADING_FALLBACK_PT = {"h1": 20, "h2": 16, "h3": 13, "h4": 12, "h5": 11, "h6": 11}
+    CLASS_STYLES = {"doc-title": "Title", "doc-subtitle": "Subtitle", "no-spacing": "No Spacing"}
+    FALLBACK_PT = {"h1": 20, "h2": 16, "h3": 13, "h4": 12, "h5": 11, "h6": 11, "Title": 28, "Subtitle": 13}
+    BLOCKISH = {"p", "div", "li", "td", "th", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"}
 
     def __init__(self, base_path=None, page=None):
         if base_path and base_path.lower().endswith(".docx") and os.path.isfile(base_path):
@@ -423,11 +572,14 @@ class DocxWriter:
             self._apply_page(page)
         sec = self.doc.sections[0]
         self.max_img_px = max(50, (sec.page_width - sec.left_margin - sec.right_margin) / EMU_PER_PX)
+        self.numbering = None
 
     def _apply_page(self, page):
         sec = self.doc.sections[0]
         if page.get("width_mm"):
             sec.page_width, sec.page_height = Mm(page["width_mm"]), Mm(page["height_mm"])
+            from docx.enum.section import WD_ORIENT
+            sec.orientation = WD_ORIENT.LANDSCAPE if page["width_mm"] > page["height_mm"] else WD_ORIENT.PORTRAIT
         for k in ("left", "right", "top", "bottom"):
             v = page.get(f"margin_{k}_mm")
             if v is not None:
@@ -448,7 +600,7 @@ class DocxWriter:
     def _is_block(self, n):
         return isinstance(n, HtmlNode) and n.tag in self.BLOCK
 
-    def _blocks(self, node, level, list_kind=None):
+    def _blocks(self, node, level):
         """Walk children of a block container; collect inline runs into paragraphs."""
         pending = []
 
@@ -462,23 +614,19 @@ class DocxWriter:
         for ch in node.children:
             if self._is_block(ch):
                 flush()
-                self._block(ch, level, list_kind)
+                self._block(ch, level)
             elif isinstance(ch, HtmlNode) and ch.tag == "br" and not pending:
                 self.doc.add_paragraph()
             else:
                 pending.append(ch)
         flush()
 
-    def _block(self, n, level, list_kind):
+    def _block(self, n, level):
         t = n.tag
         if t in ("ul", "ol"):
-            for li in n.children:
-                if isinstance(li, HtmlNode) and li.tag == "li":
-                    self._list_item(li, t, level)
-                elif isinstance(li, HtmlNode) and li.tag in ("ul", "ol"):
-                    self._block(li, level + 1, t)
+            self._list(n, level)
         elif t == "li":
-            self._list_item(n, list_kind or "ul", level)
+            self._list_item(n, None, level)               # stray <li> outside a list: plain paragraph
         elif t == "table":
             self._table(n)
         elif t == "hr":
@@ -487,7 +635,7 @@ class DocxWriter:
             else:
                 self._rule()
         elif any(self._is_block(c) for c in n.children) and t not in self.HEADINGS:
-            self._blocks(n, level, list_kind)          # div wrapping paragraphs
+            self._blocks(n, level)                     # div wrapping paragraphs
         else:
             self._paragraph(n, n)
 
@@ -499,40 +647,99 @@ class DocxWriter:
 
     def _paragraph(self, n, style_src, style_name=None, prefix=None):
         tag = n.tag
-        # a <blockquote> with inline style comes from "increase indent" → indent, not the Quote style
-        is_quote = tag == "blockquote" and not n.attrs.get("style") and self._style("Quote") is not None
-        style_name = style_name or self.HEADINGS.get(tag) or ("Quote" if is_quote else None)
+        if not style_name:
+            cls_style = next((self.CLASS_STYLES[c] for c in n.classes if c in self.CLASS_STYLES), None)
+            # a <blockquote> with inline style comes from "increase indent" → indent, not the Quote style
+            is_quote = tag == "blockquote" and not n.attrs.get("style") and self._style("Quote") is not None
+            style_name = cls_style or self.HEADINGS.get(tag) or ("Quote" if is_quote else None)
         para = self.doc.add_paragraph()
-        heading_fallback = False
+        fallback = None
         if style_name and self._style(style_name) is not None:
             para.style = self._style(style_name)
-        elif tag in self.HEADINGS:
-            heading_fallback = True
+        elif style_name in self.FALLBACK_PT or tag in self.HEADINGS:
+            fallback = self.FALLBACK_PT.get(style_name) or self.FALLBACK_PT[tag]
         css = {**style_src.style, **n.style} if style_src is not n else n.style
-        align = css.get("text-align") or n.attrs.get("align")
-        if align in CSS_TO_ALIGN:
-            para.alignment = CSS_TO_ALIGN[align]
-        ml = parse_length_px(css.get("margin-left") or css.get("padding-left") or self._margin_left(css.get("margin")))
-        if tag == "blockquote" and not ml:
-            ml = 40
-        if ml:
-            para.paragraph_format.left_indent = Emu(int(ml * EMU_PER_PX))
-        fmt = {}
-        if heading_fallback:
-            fmt = {"bold": True, "size": self.HEADING_FALLBACK_PT[tag]}
+        self._paragraph_format(para, css, n, tag)
+        fmt = {"bold": True, "size": fallback} if fallback else {}
         if prefix:
             para.add_run(prefix)
         self._inline(n, para, fmt)
         return para
 
-    @staticmethod
-    def _margin_left(shorthand):
-        parts = (shorthand or "").split()
-        return {1: parts[0], 2: parts[1], 3: parts[1], 4: parts[3]}.get(len(parts)) if parts else None
+    def _paragraph_format(self, para, css, n, tag):
+        align = css.get("text-align") or n.attrs.get("align")
+        if align in CSS_TO_ALIGN:
+            para.alignment = CSS_TO_ALIGN[align]
+        pf = para.paragraph_format
+        ml = parse_length_px(css.get("margin-left") or css.get("padding-left") or self._margin_side(css.get("margin"), 3))
+        if tag == "blockquote" and not ml and n.attrs.get("style"):
+            ml = 40
+        if ml:
+            pf.left_indent = Emu(int(ml * EMU_PER_PX))
+        mr = parse_length_px(css.get("margin-right"))
+        if mr:
+            pf.right_indent = Emu(int(mr * EMU_PER_PX))
+        ti = css.get("text-indent")
+        if ti:
+            v = parse_length_px(ti.lstrip("-"))
+            if v:
+                pf.first_line_indent = Emu(int((-v if ti.strip().startswith("-") else v) * EMU_PER_PX))
+        lh = (css.get("line-height") or "").strip()
+        if lh:
+            try:
+                pf.line_spacing = float(lh)
+            except ValueError:
+                pt = parse_size_pt(lh)
+                if pt:
+                    pf.line_spacing = Pt(pt)
+        for key, attr in (("margin-top", "space_before"), ("margin-bottom", "space_after")):
+            v = css.get(key)
+            if v is not None:
+                pt = parse_size_pt(v) if v.strip() not in ("0", "0px", "0pt") else 0
+                if pt is not None:
+                    setattr(pf, attr, Pt(pt))
+        pPr = para._p.get_or_add_pPr()
+        borders = {side: css.get(f"border-{side}") for side in ("top", "bottom", "left", "right")}
+        if css.get("border"):
+            borders = {side: css["border"] for side in borders}
+        borders = {k: v for k, v in borders.items() if v and "none" not in v}
+        if borders:
+            bdr = OxmlElement("w:pBdr")
+            for side in ("top", "left", "bottom", "right"):           # schema order
+                if side in borders:
+                    m = re.search(r"([\d.]+)px", borders[side])
+                    sz = max(4, min(24, int(float(m.group(1)) * 6))) if m else 6
+                    col = parse_color(borders[side].split()[-1]) or "000000"
+                    bdr.append(_el(f"w:{side}", val="single", sz=sz, space=4, color=col))
+            pPr.insert_element_before(bdr, *(("w:shd",) + PPR_AFTER_PBDR[1:]))
+        bg = parse_color(css.get("background-color") or css.get("background"))
+        if bg and bg != "FFFFFF":
+            pPr.insert_element_before(_el("w:shd", val="clear", color="auto", fill=bg), *PPR_AFTER_SHD)
 
-    def _list_item(self, li, kind, level):
-        base = "List Bullet" if kind == "ul" else "List Number"
-        name = base if level == 0 else f"{base} {min(level + 1, 3)}"
+    @staticmethod
+    def _margin_side(shorthand, idx):
+        """CSS margin shorthand → one side (0 top, 1 right, 2 bottom, 3 left)."""
+        parts = (shorthand or "").split()
+        if not parts:
+            return None
+        order = {1: [0, 0, 0, 0], 2: [0, 1, 0, 1], 3: [0, 1, 2, 1], 4: [0, 1, 2, 3]}.get(len(parts))
+        return parts[order[idx]] if order else None
+
+    # ---------- lists (real Word numbering) ----------
+    def _list(self, n, level):
+        if self.numbering is None:
+            self.numbering = NumberingBuilder(self.doc)
+        style = (n.style.get("list-style-type") or n.attrs.get("type") or "").strip().lower()
+        style = {"a": "lower-alpha", "A": "upper-alpha", "i": "lower-roman", "I": "upper-roman", "1": "decimal"}.get(
+            n.attrs.get("type", ""), style)
+        num_id = self.numbering.new_list(n.tag, style or None, at_level=min(level, 8))
+        for li in n.children:
+            if isinstance(li, HtmlNode) and li.tag == "li":
+                self._list_item(li, num_id, level)
+            elif isinstance(li, HtmlNode) and li.tag in ("ul", "ol"):
+                self._list(li, level + 1)
+
+    def _list_item(self, li, num_id, level):
         holder = HtmlNode("p", li.attrs, li.parent)
         nested = []
         for c in li.children:
@@ -542,24 +749,22 @@ class DocxWriter:
                 holder.children.extend(c.children)
             else:
                 holder.children.append(c)
-        if self._style(name) is not None:
-            self._paragraph(holder, holder, style_name=name)
-        else:
-            para = self._paragraph(holder, holder, prefix="• " if kind == "ul" else "– ")
-            para.paragraph_format.left_indent = Inches(0.25 * (level + 1))
+        style = "List Paragraph" if self._style("List Paragraph") is not None else None
+        para = self._paragraph(holder, holder, style_name=style)
+        if num_id is not None:
+            num_pr = para._p.get_or_add_pPr().get_or_add_numPr()
+            num_pr.get_or_add_ilvl().val = min(level, 8)
+            num_pr.get_or_add_numId().val = num_id
         for sub in nested:
-            self._block(sub, level + 1, sub.tag)
+            self._list(sub, level + 1)
 
     def _rule(self):
         para = self.doc.add_paragraph()
-        pPr = para._p.get_or_add_pPr()
         bdr = OxmlElement("w:pBdr")
-        bottom = OxmlElement("w:bottom")
-        for k, v in (("w:val", "single"), ("w:sz", "6"), ("w:space", "1"), ("w:color", "999999")):
-            bottom.set(qn(k), v)
-        bdr.append(bottom)
-        pPr.append(bdr)
+        bdr.append(_el("w:bottom", val="single", sz=6, space=1, color="999999"))
+        para._p.get_or_add_pPr().insert_element_before(bdr, *(("w:shd",) + PPR_AFTER_PBDR[1:]))
 
+    # ---------- tables (with merged cells) ----------
     def _table(self, n):
         rows = []
 
@@ -574,31 +779,48 @@ class DocxWriter:
         rows = [r for r in rows if r]
         if not rows:
             return
-        cols = max(len(r) for r in rows)
+
+        def span(c):
+            try:
+                return max(1, int(c.attrs.get("colspan", 1)))
+            except ValueError:
+                return 1
+        cols = max(sum(span(c) for c in r) for r in rows)
         table = self.doc.add_table(rows=len(rows), cols=cols)
         if self._style("Table Grid") is not None:
             table.style = self._style("Table Grid")
         for i, r in enumerate(rows):
-            for j, cell_node in enumerate(r):
-                cell = table.cell(i, j)
-                first = cell.paragraphs[0]
-                blocks = [c for c in cell_node.children if self._is_block(c)]
-                if not blocks:
-                    self._inline(cell_node, first, {"bold": True} if cell_node.tag == "th" else {})
-                    continue
-                used_first = False
-                for b in blocks:
-                    para = first if not used_first else cell.add_paragraph()
-                    used_first = True
-                    align = b.style.get("text-align")
-                    if align in CSS_TO_ALIGN:
-                        para.alignment = CSS_TO_ALIGN[align]
-                    self._inline(b, para, {"bold": True} if cell_node.tag == "th" else {})
+            col = 0
+            for cell_node in r:
+                if col >= cols:
+                    break
+                s = min(span(cell_node), cols - col)
+                cell = table.cell(i, col)
+                self._fill_cell(cell, cell_node)
+                if s > 1:
+                    cell.merge(table.cell(i, col + s - 1))
+                bg = parse_color(cell_node.style.get("background-color"))
+                if bg:
+                    tcPr = cell._tc.get_or_add_tcPr()
+                    tcPr.append(_el("w:shd", val="clear", color="auto", fill=bg))
+                col += s
         self.doc.add_paragraph()                         # Word needs a paragraph after a table
 
-    # ---------- inline ----------
-    BLOCKISH = {"p", "div", "li", "td", "th", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"}
+    def _fill_cell(self, cell, cell_node):
+        first = cell.paragraphs[0]
+        head = {"bold": True} if cell_node.tag == "th" else {}
+        blocks = [c for c in cell_node.children if self._is_block(c)]
+        if not blocks:
+            self._inline(cell_node, first, dict(head))
+            return
+        used = False
+        for b in blocks:
+            para = first if not used else cell.add_paragraph()
+            used = True
+            self._paragraph_format(para, b.style, b, b.tag)
+            self._inline(b, para, dict(head))
 
+    # ---------- inline ----------
     @staticmethod
     def _trailing_br(node):
         """The last <br> of a block is only a placeholder (browsers add it to keep empty lines open)."""
@@ -634,14 +856,15 @@ class DocxWriter:
                 f["sup"] = True
             elif t == "sub":
                 f["sub"] = True
-            elif t == "a":
-                f["underline"] = True
-                f.setdefault("color", "0563C1")
             elif t == "br":
                 para.add_run().add_break()
                 continue
             elif t == "img":
                 self._picture(ch, para)
+                continue
+            elif t == "a" and ch.attrs.get("href"):
+                self._css_fmt(ch.style, f)
+                self._hyperlink(para, ch, f)
                 continue
             elif t == "font":
                 if ch.attrs.get("color"):
@@ -654,6 +877,24 @@ class DocxWriter:
                 continue                                  # not allowed inline
             self._css_fmt(ch.style, f)
             self._inline(ch, para, f)
+
+    def _hyperlink(self, para, node, fmt):
+        """A real, clickable Word hyperlink."""
+        from docx.opc.constants import RELATIONSHIP_TYPE as RT
+        url = node.attrs["href"]
+        f = dict(fmt, underline=True)
+        f.setdefault("color", "0563C1")
+        before = len(para._p)
+        self._inline(node, para, f)
+        new_runs = list(para._p)[before:]
+        if not new_runs:
+            return
+        rid = para.part.relate_to(url, RT.HYPERLINK, is_external=True)
+        link = OxmlElement("w:hyperlink")
+        link.set(qn("r:id"), rid)
+        for r in new_runs:
+            link.append(r)                                # moves the run inside the link
+        para._p.append(link)
 
     @staticmethod
     def _css_fmt(css, f):
@@ -686,6 +927,14 @@ class DocxWriter:
             f["sup"] = True
         if css.get("vertical-align") == "sub":
             f["sub"] = True
+        tt = css.get("text-transform")
+        if tt == "uppercase":
+            f["caps"] = True
+        elif tt == "none":
+            f["caps"] = False
+        fv = css.get("font-variant") or css.get("font-variant-caps")
+        if fv and "small-caps" in fv:
+            f["smallcaps"] = True
 
     @staticmethod
     def _apply(run, f):
@@ -697,6 +946,10 @@ class DocxWriter:
             run.underline = True
         if f.get("strike"):
             run.font.strike = True
+        if f.get("caps"):
+            run.font.all_caps = True
+        if f.get("smallcaps"):
+            run.font.small_caps = True
         if f.get("sup"):
             run.font.superscript = True
         if f.get("sub"):
@@ -707,19 +960,14 @@ class DocxWriter:
             run.font.size = Pt(round(f["size"] * 2) / 2)
         if f.get("font"):
             run.font.name = f["font"]
-            rpr = run._r.get_or_add_rPr()
-            fonts = rpr.find(qn("w:rFonts"))
-            if fonts is None:
-                fonts = OxmlElement("w:rFonts")
-                rpr.append(fonts)
-            for k in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):     # cs = Sinhala / Tamil
+            fonts = run._r.get_or_add_rPr().get_or_add_rFonts()     # schema-correct position
+            for k in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):  # cs = Sinhala / Tamil
                 fonts.set(qn(k), f["font"])
-        if f.get("bg"):
-            shd = OxmlElement("w:shd")
-            shd.set(qn("w:val"), "clear")
-            shd.set(qn("w:color"), "auto")
-            shd.set(qn("w:fill"), f["bg"])
-            run._r.get_or_add_rPr().append(shd)
+        if f.get("bg") in CSS_TO_HIGHLIGHT:                 # one of Word's 15 highlight colours
+            run.font.highlight_color = CSS_TO_HIGHLIGHT[f["bg"]]
+        elif f.get("bg"):
+            rpr = run._r.get_or_add_rPr()
+            rpr.insert_element_before(_el("w:shd", val="clear", color="auto", fill=f["bg"]), *RPR_AFTER_SHD)
 
     def _picture(self, node, para):
         src = node.attrs.get("src", "")

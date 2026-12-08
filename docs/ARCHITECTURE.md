@@ -1,16 +1,17 @@
-# TEKTON — Architecture & OOP Design (v3.1.0)
+# TEKTON — Architecture & OOP Design (v3.2.0)
 
 ## 1. Layers
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │  UI layer (web/ — HTML + Tailwind + JavaScript classes)      │
-│  App · QueueView · PreviewWindow · PdfStudioView · Dialogs   │
+│  App · QueueView · PreviewWindow · PdfStudioView ·           │
+│  WordEditorView (+ Ribbon) · Dialogs                         │
 └───────────────▲──────────────────────────────┬───────────────┘
    events (EventBus → evaluate_js)     calls (window.pywebview.api)
 ┌───────────────┴──────────────────────────────▼───────────────┐
 │  Application layer (app/)                                     │
 │  Bridge (Facade) → FileQueue · PrintRun · PreviewService ·    │
-│                    StudioSession                              │
+│     StudioSession · DocxReader/Writer · PdfToWordConverter   │
 └───────────────────────────────┬──────────────────────────────┘
 ┌───────────────────────────────▼──────────────────────────────┐
 │  Domain layer (core/) — no UI code                            │
@@ -52,6 +53,8 @@ The print engine only ever calls `doc.pages()`. It never checks which file type 
 | `StudioSession` / `PdfWriterJob` | PDF Studio: open/merge/render/search, then write the edited PDF (pypdf + reportlab). |
 | `DocxReader` | .docx → editor HTML: styles, fonts, sizes, colours, highlight/shading, alignment, indents, bullet/numbered lists (read from the numbering part), tables, images, page breaks, hyperlinks. |
 | `DocxWriter` | Editor HTML → .docx. Re-uses the **original file as the base**, so page size, margins, headers, footers and styles survive. Writes complex-script fonts (Sinhala/Tamil). |
+| `NumberingBuilder` | Real Word lists: creates an abstract numbering + instance per list (bullets ●/○/▪, 1./a./A./i./I.), so every list restarts and nested levels cycle like Word. |
+| `PdfToWordConverter` | PDF → editor HTML (pdfplumber + pypdfium2): finds ruled **tables** first (header row, merged cells → colspan) and removes their words from the text flow, groups the remaining words into lines and paragraphs (`LineBuilder`: alignment, headings by size, bold/italic/colour runs), crops pictures, adds page breaks and estimates page size/margins. Returns a `ConversionResult` (html, page, statistics, warnings). |
 | `HtmlTree` / `HtmlNode` | Small HTML parser used by `DocxWriter`. |
 | `WordAutomation` | Microsoft Word via COM: .doc/.rtf → .docx, .docx → PDF, open in Word. |
 | `TemplateLibrary` | Built-in templates (`assets/templates`) + user templates (`%APPDATA%\Tekton\templates`). |
@@ -83,8 +86,17 @@ StudioPage · StudioDocument · History (Memento: undo/redo)
 PdfStudioView
 WordDocumentState            name, paths, page setup, dirty flag
 SelectionKeeper · PasteSanitizer · ImageResizer · TableTools · PageGuides
+Ribbon                       tabs + contextual Table tab
+RibbonMenu                   drop-down menus, table grid picker (one open at a time)
+Palettes                     Word theme / standard / highlight colours
+EditorHistory · Caret        Memento: one undo/redo history for the editor (pictures stored once)
+TextTools                    styled spans on the selection, change case (formatting kept)
+ParagraphTools               spacing, shading, borders, indents, sort, list styles
+FormatPainter                copy formatting → paint onto the next selection
+Structure                    repairs invalid nesting created by the browser (list inside <p>)
+FindReplace                  CSS Highlight API matches, replace one / all in place
 TemplatePickerDialog · InsertTableDialog · PromptDialog   (Dialog subclasses)
-WordEditorView               Documents screen controller
+WordEditorView               Documents screen controller (composes all of the above)
 App                          navigation, splash, event routing, shortcuts
 ```
 
@@ -99,7 +111,9 @@ App                          navigation, splash, event routing, shortcuts
 | **Template Method** | `OfficeDocument.load()` → `convert()` → subclass `_export()`. |
 | **Facade** | `Bridge` (Python ↔ UI), `ApiClient` (JS → Python). |
 | **Observer** | `EventBus` → UI; `JobMonitor` → log. |
-| **Memento** | `History` snapshots for undo/redo in the PDF Studio. |
+| **Memento** | `History` (PDF Studio) and `EditorHistory` (Documents) snapshots for undo/redo. |
+| **Composition** | `WordEditorView` is built from small single-purpose tools (`TextTools`, `ParagraphTools`, `FindReplace`, `FormatPainter`, `Ribbon`…) instead of one large class. |
+| **Command routing** | Every ribbon button is `data-act` / `data-menu`; `WordEditorView.run()` maps it to a method, and `edit()` wraps each change as one undo step. |
 | **Value object** | `PrintSettings`. |
 | **Dependency injection** | `Bridge(printer_cls=…)`, which lets tests run with a fake printer. |
 
@@ -110,5 +124,9 @@ App                          navigation, splash, event routing, shortcuts
 
 **Documents save:** `WordEditorView.html()` (the editor HTML without editor-only markup) → `docs_save` → `DocxWriter(base=original .docx)`. The writer clears the body, keeps the section properties (page setup, headers, footers), then rebuilds the paragraphs, lists, tables and pictures from the HTML. Export PDF and Send to Print Queue write a .docx first. The print queue then converts it with Word (`WordDocument`), so printing uses Word's own layout.
 
+**PDF → Word:** `docs_open(.pdf)` or PDF Studio's `studio_to_word` (saves the arranged pages to a temporary PDF first) → `PdfToWordConverter.convert()` → for each page: `find_tables()` (lines strategy) → table HTML; words outside tables → `LineBuilder` → paragraphs/headings; images cropped from a pypdfium2 render → HTML + page setup + statistics → the editor. Saving then goes through `DocxWriter` like any new document.
+
+**Ribbon command:** button → `WordEditorView.run(act)` → `edit(fn)`: restore the selection (only if focus left the editor) → `history.commit()` → `fn()` → `Structure.normalize()` → `history.commit()` → refresh the ribbon state.
+
 ## 6. Testing approach
-The real `Bridge` runs behind a small local HTTP server with a fake `Printer` subclass and a fake `PrintJob`, which is possible because of dependency injection. Headless Chromium then drives the real UI: the queue, rules, per-file settings, preview, a print run with paper grouping and pause, and the PDF Studio (text, highlight, rectangle, pen, image, signature, search, page rotate/delete/blank, undo, Save As, Send to Print Queue) and Documents (templates, bold + size, table with Tab navigation and row insert, picture insert and resize, Save, opening a Legal .docx with header/footer/lists/image/Sinhala, editing and re-saving, Send to Print Queue, reopening from the queue). The saved PDFs and .docx files are then checked: object positions, page size, header/footer, styles, runs, tables and images.
+The real `Bridge` runs behind a small local HTTP server with a fake `Printer` subclass and a fake `PrintJob`, which is possible because of dependency injection. Headless Chromium then drives the real UI: the queue, rules, per-file settings, preview, a print run with paper grouping and pause, and the PDF Studio (text, highlight, rectangle, pen, image, signature, search, page rotate/delete/blank, undo, Save As, Send to Print Queue) and Documents (templates, bold + size, table with Tab navigation and row insert, picture insert and resize, Save, opening a Legal .docx with header/footer/lists/image/Sinhala, editing and re-saving, Send to Print Queue, reopening from the queue). The v3.2 ribbon suite (`shoot_ribbon.py`, 29 checks) covers styles, change case, bullet/numbering styles, multilevel, sort, grow font, highlight/colour/small caps, sub/superscript toggle, format painter, line spacing/shading/borders, ¶ marks, undo/redo (ribbon and Ctrl+Z), table grid picker, contextual Table tab, cell shading, symbols/date/page break, find & replace (count, formatting kept, single undo step), Layout page setup and indents, saving .docx, opening a PDF with two tables (merged cell, picture) and PDF Studio → Convert to Word. The saved PDFs and .docx files are then checked: object positions, page size, header/footer, styles, runs, tables and images.

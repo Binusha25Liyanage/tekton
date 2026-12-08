@@ -53,7 +53,23 @@ class TektonApp:
         self.bridge.attach(self.window)
         self.window.events.closing += self._on_closing
         self.window.events.closed += self.bridge.shutdown
+        self.window.events.loaded += self._enable_context_menu
         webview.start(http_server=True, debug=self.debug, icon=self.icon)
+
+    def _enable_context_menu(self):
+        """pywebview switches off the browser's right-click menu unless debug is on. The Documents editor
+        needs it (spelling suggestions, cut / copy / paste), so turn it back on for WebView2;
+        the page itself blocks the menu everywhere except text fields and the editor."""
+        try:
+            form = self.window.native
+            core = form.browser.webview.CoreWebView2
+            from System import Action                      # pythonnet, shipped with pywebview on Windows
+
+            def enable():
+                core.Settings.AreDefaultContextMenusEnabled = True
+            form.Invoke(Action(enable))
+        except Exception as e:                               # never fatal: only the right-click menu is missing
+            self.bridge.ui_log("INFO", f"Right-click menu not available: {e}")
 
     def _on_closing(self):
         if self.bridge.is_printing():

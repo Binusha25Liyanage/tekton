@@ -3,7 +3,7 @@
 *Tekton* (Greek τέκτων): master builder.
 TEKTON is a Windows desktop app for Lakmee Holdings that **prints many files at once**, with each file's own settings, a preview and a full activity log. It also includes a **PDF Studio** for editing PDFs and a **Documents** word processor for Word files.
 
-Version **3.1.0**: v3.0 was the OOP restructure and Phase 1 (PDF Studio). v3.1 adds Phase 2, Documents.
+Version **3.2.0**: v3.0 was the OOP restructure and Phase 1 (PDF Studio). v3.1 added Phase 2, Documents. v3.2 adds Phase 3, **PDF → Word conversion with tables**, and a **Word-style ribbon** in Documents.
 
 ## Features
 **Print Queue**
@@ -18,15 +18,26 @@ Version **3.1.0**: v3.0 was the OOP restructure and Phase 1 (PDF Studio). v3.1 a
 - Add text (font, size, colour, bold/italic, alignment), images and logos, drawn signatures (can be saved for reuse), highlights, rectangles, pen drawing, and white-out to cover existing text.
 - Page tools: rotate, reorder (drag thumbnails), delete, duplicate, insert blank pages, merge other PDFs.
 - Search text with highlighted matches. Undo/redo. Zoom and fit-to-width.
-- Save, Save As, or **Send to Print Queue**.
+- Save, Save As, **Send to Print Queue**, or **Convert to Word** (the pages as arranged, annotations included).
 
-**Documents** (Word editor)
-- Open .docx, .doc, .rtf and .txt files. The .doc and .rtf files are converted with Word.
+**Documents** (Word editor with a Word-style ribbon)
+- Open .docx, .doc, .rtf, .txt and **.pdf** files. The .doc and .rtf files are converted with Word.
+- **PDF → Word:** text with fonts, sizes, colours, bold/italic and alignment; headings; **tables** (ruled grids, header rows, merged cells); pictures; page breaks; page size and margins. Scanned PDFs (no text layer) are reported, because OCR is not available.
 - New documents from templates: blank, business letter (Lakmee letterhead), memo, notice and short report. You can also save your own templates.
-- Formatting: paragraph styles, any font (including Iskoola Pota and Nirmala UI for Sinhala/Tamil), size, bold, italic, underline, strikethrough, super/subscript, text colour, highlight, alignment, bullets and numbering, indent.
-- Pictures anywhere in the text (insert or paste, then drag the corner to resize), tables (Tab moves between cells, add/delete rows and columns), page breaks and lines.
-- Clean pasting from Word or web pages. Page size (A4/Letter/Legal/A5), orientation and margins. Page guides, plus word and page counts.
-- Save as .docx (an opened file keeps its own page setup, headers, footers and styles), Export PDF (uses Microsoft Word), Send to Print Queue, and **Open in Word** for complex layouts.
+- **Ribbon:** File · Home · Insert · Layout, plus a **Table** tab that appears inside a table. Quick Save / Undo / Redo sit above the tabs.
+  - *Clipboard:* Paste (keep formatting / text only / picture), Cut, Copy, **Format Painter** (double-click to keep it on).
+  - *Font:* font, size, grow/shrink, change case, clear formatting, bold, italic, underline, strikethrough, sub/superscript, text effects (ALL CAPS, Small Caps), highlight (Word's 15 colours) and font colour (theme + standard palette + more colours).
+  - *Paragraph:* bullets (●/○/▪), numbering (1. a. A. i. I.), multilevel (Tab / Shift+Tab), indent, **sort A→Z / Z→A**, show ¶ marks, alignment, line spacing, space before/after, shading and borders.
+  - *Styles:* Normal, No Spacing, Heading 1–3, Title, Subtitle, Quote.
+  - *Editing:* **Find & Replace** (match case, whole words; replacements keep formatting and undo in one step), Select All.
+  - *Voice:* **Dictate** (Windows voice typing, Win+H). *Editor:* spelling check on/off (right-click a red word for suggestions).
+  - *Insert:* blank page, page break, table (grid picker or dialog), pictures, line, link, date & time, symbols.
+  - *Layout:* margins, orientation, paper size, paragraph indents and spacing, zoom.
+- One undo history for everything: typing, ribbon commands, picture resizing, table edits and find & replace.
+- Pictures anywhere in the text (insert or paste, then drag the corner to resize). Tab moves between table cells.
+- Save as .docx (an opened file keeps its own page setup, headers, footers and styles; lists are real Word lists, highlight is real Word highlight), Export PDF (uses Microsoft Word), Send to Print Queue, and **Open in Word** for complex layouts.
+
+**Keyboard (Documents):** Ctrl+S save · Ctrl+O open · Ctrl+N new · Ctrl+P print queue · Ctrl+Z / Ctrl+Y undo/redo · Ctrl+F find · Ctrl+H replace · Ctrl+B/I/U · Ctrl+L/E/R/J align · Ctrl+] / Ctrl+[ font size · Ctrl+K link · Ctrl+Enter page break.
 
 ## Setup (Python 3.12)
 ```
@@ -70,14 +81,17 @@ app/                      application layer
   print_run.py            PrintRun (one batch)
   preview.py              PreviewService
   studio.py               StudioSession, PdfWriterJob (PDF Studio engine)
-  word.py                 DocxReader, DocxWriter, WordAutomation, TemplateLibrary (Documents engine)
+  word.py                 DocxReader, DocxWriter, NumberingBuilder, WordAutomation, TemplateLibrary (Documents engine)
+  pdf_convert.py          PdfToWordConverter, LineBuilder (PDF → Word, with tables)
 web/                      UI (pywebview + HTML/Tailwind, offline)
   index.html
   js/core/                util (TK namespace, Toast), ApiClient
   js/ui/                  Dialog hierarchy, ActivityLog
   js/views/               QueueView (+FileTable, SettingsPanel), PreviewWindow
   js/views/studio/        Annotation hierarchy, StudioDocument/Page/History, PdfStudioView
-  js/views/docs/          WordEditorView, editor tools (selection, paste, images, tables, page guides)
+  js/views/docs/          WordEditorView, editor tools (selection, paste, images, tables, page guides),
+                          ribbon (RibbonMenu, Palettes, Ribbon), editor_history (EditorHistory),
+                          format_tools (TextTools, ParagraphTools, FormatPainter, Structure), find_replace
   js/app.js               App (navigation, splash, events, shortcuts)
 assets/templates/         built-in document templates (HTML; add your own here)
 tools/set_logo.py         logo pipeline
