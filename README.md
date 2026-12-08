@@ -3,7 +3,7 @@
 *Tekton* (Greek τέκτων): master builder.
 TEKTON is a Windows desktop app for Lakmee Holdings that **prints many files at once**, with each file's own settings, a preview and a full activity log. It also includes a **PDF Studio** for editing PDFs and a **Documents** word processor for Word files.
 
-Version **3.2.0**: v3.0 was the OOP restructure and Phase 1 (PDF Studio). v3.1 added Phase 2, Documents. v3.2 added Phase 3, **PDF → Word conversion with tables**, and a **Word-style ribbon** in Documents. v3.3 adds a **frameless window** (TEKTON's own title bar) and **Combine Files** (paste many copied files in the order you choose).
+Version **3.2.0**: v3.0 was the OOP restructure and Phase 1 (PDF Studio). v3.1 added Phase 2, Documents. v3.2 added Phase 3, **PDF → Word conversion with tables**, and a **Word-style ribbon** in Documents. v3.3 added a **frameless window** and **Combine Files**. v3.4 adds the **installed-font picker** and full **Sinhala Unicode** support (type with Helakuru, open and save Sinhala Word documents correctly).
 
 ## Features
 **Print Queue**
@@ -34,6 +34,8 @@ Version **3.2.0**: v3.0 was the OOP restructure and Phase 1 (PDF Studio). v3.1 a
   - *Insert:* blank page, page break, table (grid picker or dialog), pictures, line, link, date & time, symbols.
   - *Layout:* margins, orientation, paper size, paragraph indents and spacing, zoom.
 - **Combine files:** copy pictures and documents in File Explorer (Ctrl+C), click in a document and press Ctrl+V. The **Arrange pasted items** pop-up lists them with thumbnails: type a number or drag a row to set the order, remove any, choose what goes between items (new page / blank line / nothing), picture size (page width / original / half width, two side by side) and optional file-name headings. **Insert › Combine Files** does the same with a file picker. Supported: pictures, PDF (tables kept), Word (.docx/.doc/.rtf/.odt), Excel (.xlsx/.xlsm as tables, .xls via Excel), CSV, PowerPoint (slides as pictures) and text files. Copied folders are expanded. One Ctrl+Z undoes the whole combine.
+- **Fonts:** the font box lists every font installed on the PC, each name in its own typeface, grouped like Word: fonts in this document, recently used, **Sinhala fonts** (with a සිංහල sample) and all fonts. Type to search (`sinhala` or `සිං` lists the Sinhala fonts), ↑ ↓ Enter Esc, or type any font name. Fonts a document uses but this PC lacks are shown in italics. *Refresh list* picks up newly installed fonts.
+- **Sinhala Unicode:** type with Helakuru (or any Windows Sinhala keyboard) directly in the document. Word documents typed in Sinhala open with their Sinhala font, size and bold/italic, and are saved the way Word expects (Sinhala font slot, size, bold/italic and si-LK language), so they look the same when opened in Word. A Latin-only font chosen for Sinhala text keeps a Sinhala font behind it (Iskoola Pota by default). Find › Whole words works for Sinhala.
 - One undo history for everything: typing, ribbon commands, picture resizing, table edits and find & replace.
 - Pictures anywhere in the text (insert or paste, then drag the corner to resize). Tab moves between table cells.
 - Save as .docx (an opened file keeps its own page setup, headers, footers and styles; lists are real Word lists, highlight is real Word highlight), Export PDF (uses Microsoft Word), Send to Print Queue, and **Open in Word** for complex layouts.
@@ -88,6 +90,7 @@ app/                      application layer
   pdf_convert.py          PdfToWordConverter, LineBuilder (PDF → Word, with tables)
   paste_import.py         ClipboardFiles, ItemImporter (Combine Files / paste from File Explorer)
   window_chrome.py        WindowChrome (frameless window: fit, centre, maximise, resize, rounded corners)
+  fonts.py                FontCatalog (installed fonts + which contain Sinhala / Tamil letters)
 web/                      UI (pywebview + HTML/Tailwind, offline)
   index.html
   js/core/                util (TK namespace, Toast), ApiClient
@@ -97,7 +100,7 @@ web/                      UI (pywebview + HTML/Tailwind, offline)
   js/views/docs/          WordEditorView, editor tools (selection, paste, images, tables, page guides),
                           ribbon (RibbonMenu, Palettes, Ribbon), editor_history (EditorHistory),
                           format_tools (TextTools, ParagraphTools, FormatPainter, Structure), find_replace,
-                          paste_order (PasteOrderDialog, CombineProgress)
+                          paste_order (PasteOrderDialog, CombineProgress), font_picker (FontPicker)
   js/ui/window_chrome.js  WindowChrome (title bar buttons, drag, resize edges)
   js/app.js               App (navigation, splash, events, shortcuts)
 assets/templates/         built-in document templates (HTML; add your own here)

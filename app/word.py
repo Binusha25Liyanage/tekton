@@ -188,6 +188,19 @@ RPR_AFTER_SHD = ("w:fitText", "w:vertAlign", "w:rtl", "w:cs", "w:em", "w:lang", 
                  "w:specVanish", "w:oMath")
 
 
+# Sinhala (and Tamil) are "complex script" in Word: own font slot (w:cs), size (w:szCs),
+# bold (w:bCs) and italic (w:iCs). Text in these scripts must use them or Word shows it wrong.
+COMPLEX_SCRIPT = re.compile(r"[\u0D80-\u0DFF\u0B80-\u0BFF]")
+SINHALA = re.compile(r"[\u0D80-\u0DFF]")
+RPR_AFTER_SZCS = ("w:highlight", "w:u", "w:effect", "w:bdr", "w:shd") + RPR_AFTER_SHD
+RPR_AFTER_LANG = ("w:eastAsianLayout", "w:specVanish", "w:oMath")
+
+
+def font_families(css_value):
+    """'Calibri, "Iskoola Pota", sans-serif' -> ['Calibri', 'Iskoola Pota', 'sans-serif']"""
+    return [f.strip().strip("'\"") for f in (css_value or "").split(",") if f.strip().strip("'\"")]
+
+
 def _el(tag, **attrs):
     e = OxmlElement(tag)
     for k, v in attrs.items():
@@ -397,6 +410,27 @@ class DocxReader:
         html = "".join(parts)
         return (html, page_break) if with_breaks else html
 
+    @staticmethod
+    def _complex_script_format(rpr):
+        """Sinhala / Tamil formatting of a run: font (w:rFonts w:cs), size (w:szCs), bold (w:bCs), italic (w:iCs)."""
+        out = {}
+        if rpr is None:
+            return out
+        fonts = rpr.find(qn("w:rFonts"))
+        if fonts is not None and fonts.get(qn("w:cs")):
+            out["font"] = fonts.get(qn("w:cs"))
+        sz = rpr.find(qn("w:szCs"))
+        if sz is not None and sz.get(qn("w:val")):
+            try:
+                out["size"] = int(sz.get(qn("w:val"))) / 2
+            except ValueError:
+                pass
+        for tag, key in (("w:bCs", "bold"), ("w:iCs", "italic")):
+            el = rpr.find(qn(tag))
+            if el is not None and el.get(qn("w:val")) not in ("0", "false", "off"):
+                out[key] = True
+        return out
+
     def _run(self, run):
         pieces, page_break = [], False
         for child in run._r.iterchildren():
@@ -418,8 +452,13 @@ class DocxReader:
             return "", page_break
         css = []
         f = run.font
+        rpr = run._r.rPr
+        complex_text = bool(COMPLEX_SCRIPT.search(text))
+        cs = self._complex_script_format(rpr) if complex_text else {}
         try:
-            if f.size:
+            if cs.get("size"):
+                css.append(f"font-size:{cs['size']:g}pt")          # Sinhala size (w:szCs)
+            elif f.size:
                 css.append(f"font-size:{f.size.pt:g}pt")
         except Exception:
             pass
@@ -428,8 +467,9 @@ class DocxReader:
                 css.append(f"color:#{f.color.rgb}")
         except Exception:
             pass
-        if f.name:
-            css.append(f"font-family:'{f.name}'")
+        families = [n for n in (f.name, cs.get("font")) if n]
+        if families:                                              # Latin font, then the Sinhala one
+            css.append("font-family:" + ", ".join(f"'{n}'" for n in dict.fromkeys(families)))
         if f.all_caps:
             css.append("text-transform:uppercase")
         if f.small_caps:
@@ -448,9 +488,9 @@ class DocxReader:
             text = f"<sup>{text}</sup>"
         if f.subscript:
             text = f"<sub>{text}</sub>"
-        if run.bold:
+        if run.bold or cs.get("bold"):
             text = f"<b>{text}</b>"
-        if run.italic:
+        if run.italic or cs.get("italic"):
             text = f"<i>{text}</i>"
         if run.underline:
             text = f"<u>{text}</u>"
@@ -870,7 +910,9 @@ class DocxWriter:
                 if ch.attrs.get("color"):
                     f["color"] = parse_color(ch.attrs["color"]) or f.get("color")
                 if ch.attrs.get("face"):
-                    f["font"] = ch.attrs["face"].split(",")[0].strip("'\" ")
+                    fams = font_families(ch.attrs["face"])
+                    if fams:
+                        f["font"], f["fonts"] = fams[0], fams
                 if ch.attrs.get("size") in FONT_TAG_SIZES:
                     f["size"] = FONT_TAG_SIZES[ch.attrs["size"]]
             elif t in ("ul", "ol", "table"):
@@ -922,7 +964,10 @@ class DocxWriter:
         if size:
             f["size"] = size
         if css.get("font-family"):
-            f["font"] = css["font-family"].split(",")[0].strip("'\" ")
+            fams = font_families(css["font-family"])
+            if fams:
+                f["font"] = fams[0]
+                f["fonts"] = fams
         if css.get("vertical-align") == "super":
             f["sup"] = True
         if css.get("vertical-align") == "sub":
@@ -936,8 +981,21 @@ class DocxWriter:
         if fv and "small-caps" in fv:
             f["smallcaps"] = True
 
-    @staticmethod
-    def _apply(run, f):
+    # set by the app: FontCatalog (which installed fonts contain Sinhala); None in tests -> name list
+    font_catalog = None
+
+    @classmethod
+    def _sinhala_font(cls, families):
+        """First font of the CSS list that can show Sinhala, else the PC's Sinhala default."""
+        cat = cls.font_catalog
+        for name in families:
+            ok = cat.supports_sinhala(name) if cat else None
+            if ok or (ok is None and name in ("Iskoola Pota", "Nirmala UI", "Noto Sans Sinhala", "Abhaya Libre")):
+                return name
+        return cat.sinhala_default() if cat else "Iskoola Pota"
+
+    @classmethod
+    def _apply(cls, run, f):
         if f.get("bold"):
             run.bold = True
         if f.get("italic"):
@@ -958,11 +1016,35 @@ class DocxWriter:
             run.font.color.rgb = RGBColor.from_string(f["color"])
         if f.get("size"):
             run.font.size = Pt(round(f["size"] * 2) / 2)
-        if f.get("font"):
-            run.font.name = f["font"]
-            fonts = run._r.get_or_add_rPr().get_or_add_rFonts()     # schema-correct position
-            for k in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):  # cs = Sinhala / Tamil
-                fonts.set(qn(k), f["font"])
+        complex_text = bool(COMPLEX_SCRIPT.search(run.text or ""))
+        sinhala = bool(SINHALA.search(run.text or ""))
+        if f.get("font") or sinhala:
+            rpr = run._r.get_or_add_rPr()
+            fonts = rpr.get_or_add_rFonts()                          # schema-correct position
+            latin = f.get("font")
+            if latin:
+                run.font.name = latin
+                for k in ("w:ascii", "w:hAnsi", "w:eastAsia"):
+                    fonts.set(qn(k), latin)
+            # Sinhala text needs a font that really has Sinhala letters (Calibri has none)
+            cs_font = cls._sinhala_font(f.get("fonts") or ([latin] if latin else [])) if sinhala else latin
+            if cs_font:
+                fonts.set(qn("w:cs"), cs_font)
+            if sinhala:
+                fonts.set(qn("w:hint"), "cs")
+        if complex_text:                                             # Word reads these for Sinhala / Tamil
+            rpr = run._r.get_or_add_rPr()
+            if f.get("bold"):
+                rpr.get_or_add_bCs()
+            if f.get("italic"):
+                rpr.get_or_add_iCs()
+            if f.get("size"):
+                sz = rpr.find(qn("w:szCs"))
+                if sz is None:
+                    sz = rpr.insert_element_before(OxmlElement("w:szCs"), *RPR_AFTER_SZCS)
+                sz.set(qn("w:val"), str(int(round(f["size"] * 2))))
+            if sinhala and rpr.find(qn("w:lang")) is None:
+                rpr.insert_element_before(_el("w:lang", bidi="si-LK"), *RPR_AFTER_LANG)
         if f.get("bg") in CSS_TO_HIGHLIGHT:                 # one of Word's 15 highlight colours
             run.font.highlight_color = CSS_TO_HIGHLIGHT[f["bg"]]
         elif f.get("bg"):

@@ -207,7 +207,7 @@
       }
       this.fmt = {
         bold: q('bold'), italic: q('italic'), underline: q('underline'), strikeThrough: q('strikeThrough'),
-        fontName: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(),
+        fontName: cs.fontFamily,                                   // whole list (keeps the Sinhala font)
         sizePt: Math.round(parseFloat(cs.fontSize) * 0.75 * 2) / 2,
         color: cs.color, bg,
         caps: cs.textTransform === 'uppercase', smallCaps: cs.fontVariantCaps === 'small-caps' || cs.fontVariant.includes('small-caps'),

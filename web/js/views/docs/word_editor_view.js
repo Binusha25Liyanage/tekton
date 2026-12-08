@@ -12,7 +12,6 @@
 
   const PAPERS = { A4: [210, 297], Letter: [215.9, 279.4], Legal: [215.9, 355.6], A5: [148, 210] };
   const MARGINS = { Normal: [25.4, 25.4, 25.4, 25.4], Narrow: [12.7, 12.7, 12.7, 12.7], Moderate: [25.4, 19.1, 25.4, 19.1], Wide: [25.4, 50.8, 25.4, 50.8] };
-  const FONTS = ['Calibri', 'Arial', 'Times New Roman', 'Cambria', 'Georgia', 'Verdana', 'Tahoma', 'Segoe UI', 'Courier New', 'Iskoola Pota', 'Nirmala UI', 'Latha'];
   const SIZES = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72];
 
   // =====================================================================
@@ -229,7 +228,6 @@
     //  setup
     // =================================================================
     fillSelects() {
-      this.el.font.innerHTML = FONTS.map((f) => `<option value="${esc(f)}" style="font-family:'${esc(f)}'">${esc(f)}</option>`).join('');
       this.el.size.innerHTML = SIZES.map((s) => `<option value="${s}">${s}</option>`).join('');
       this.el.styles.innerHTML = WordEditorView.STYLES.map((st) => `<button type="button" class="rb-style" data-style="${st.id}" title="${esc(st.name)}">
           <span style="${st.css}">AaBbCc</span><small>${esc(st.name)}</small></button>`).join('');
@@ -262,7 +260,8 @@
       this.el.ribbon.addEventListener('dblclick', (e) => {
         if (e.target.closest('[data-act="dc-painter"]')) { this.painter.cancel(); this.painter.pick(true); }
       });
-      this.el.font.addEventListener('change', () => this.command('fontName', this.el.font.value));
+      this.fontPicker = new TK.FontPicker(this.el.font, (name) => (name ? this.applyFont(name) : this.keeper.restore()),
+        () => this.documentFonts());
       this.el.size.addEventListener('change', () => this.setFontSize(parseFloat(this.el.size.value)));
       this.el.styles.addEventListener('click', (e) => { const b = e.target.closest('[data-style]'); if (b) this.applyStyle(b.dataset.style); });
       this.el.zoom.addEventListener('change', () => this.setZoom(this.el.zoom.value));
@@ -296,6 +295,7 @@
 
     onShow() {
       if (!this.templates.length) this.loadTemplates();
+      if (!this.fontPicker.fonts.length) this.fontPicker.load();
       this.app.setStatus(this.doc ? `Documents · ${this.doc.name}` : 'Documents');
       if (this.doc) this.refreshGuides();
     }
@@ -559,7 +559,7 @@
       $$('[data-style]', this.el.styles).forEach((b) => b.classList.toggle('is-on', b.dataset.style === style));
       const cs = getComputedStyle(el);
       const fam = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
-      if (FONTS.includes(fam)) this.el.font.value = fam;
+      this.fontPicker.set(fam);
       const pt = Math.round(parseFloat(cs.fontSize) * 0.75 * 2) / 2;
       if (!this.el.size.querySelector(`option[value="${pt}"]`)) this.el.size.insertAdjacentHTML('beforeend', `<option value="${pt}">${pt}</option>`);
       this.el.size.value = String(pt);
@@ -616,6 +616,22 @@
         new Set(inside).forEach((el) => el.replaceWith(...el.childNodes));     // switch off: unwrap
         try { const nr = document.createRange(); nr.setStart(first, fo); nr.setEnd(last, lo); sel.removeAllRanges(); sel.addRange(nr); } catch (_) { /* keep */ }
       });
+    }
+
+    /** Font picker → selection. A Latin-only font keeps the Sinhala font behind it. */
+    applyFont(name) {
+      this.command('fontName', this.fontPicker.family(name));
+    }
+
+    /** Fonts used in this document (first family of every styled run), for the picker's top group. */
+    documentFonts() {
+      const out = new Set(['Calibri']);
+      this.el.editor.querySelectorAll('[style*="font-family"], font[face]').forEach((el) => {
+        const v = el.style.fontFamily || el.getAttribute('face') || '';
+        const first = v.split(',')[0].replace(/["']/g, '').trim();
+        if (first) out.add(first);
+      });
+      return [...out].slice(0, 12);
     }
 
     setFontSize(pt) {

@@ -27,6 +27,7 @@ from app.studio import StudioSession
 from app.word import DocxReader, DocxWriter, WordAutomation, TemplateLibrary
 from app.pdf_convert import PdfToWordConverter
 from app.paste_import import ClipboardFiles, ItemImporter, KINDS
+from app.fonts import FontCatalog
 
 
 class Bridge:
@@ -34,6 +35,8 @@ class Bridge:
         self._Printer = printer_cls             # injectable (tests use a fake)
         self._window = None
         self._chrome = chrome                   # WindowChrome (frameless window controls) — None in tests
+        DocxWriter.font_catalog = FontCatalog          # Sinhala text gets a font that has Sinhala letters
+        threading.Thread(target=FontCatalog.all, daemon=True).start()   # read installed fonts in the background
         self._importer = ItemImporter(word_reader=DocxReader, word_automation=WordAutomation,
                                       pdf_converter=PdfToWordConverter, document_factory=DocumentFactory)
         migrated = migrate_legacy_settings()
@@ -619,6 +622,20 @@ class Bridge:
 
     def docs_pick_image(self):
         return self.studio_pick_image()
+
+    # ---------------- fonts (font picker) ----------------
+    def docs_fonts(self, refresh=False):
+        """Installed fonts (+ which can show Sinhala), the Sinhala default and the recently used fonts."""
+        out = FontCatalog.refresh() if refresh else None
+        res = FontCatalog.listing()
+        res["recent"] = self._store.get("recent_fonts", [])
+        if refresh:
+            self._log(INFO, f"Documents: {len(out)} fonts installed on this PC")
+        return res
+
+    def docs_font_used(self, name):
+        recent = [n for n in self._store.get("recent_fonts", []) if n != name]
+        self._store.set("recent_fonts", ([name] + recent)[:8])
 
     # ---------------- combine files (paste from File Explorer / Insert › Combine Files) ----------------
     def _describe_files(self, paths):

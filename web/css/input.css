@@ -237,10 +237,10 @@
 .fade-out { animation: fade-out 250ms ease-out forwards; }
 
 /* Documents — editable content: Word-like defaults (Calibri 11pt, Word heading colours) */
-.doc-content { font-family: Calibri, Carlito, 'Segoe UI', sans-serif; font-size: 11pt; line-height: 1.15; color: #000; outline: none; min-height: 100%; user-select: text; cursor: text; word-wrap: break-word; position: relative; }
+.doc-content { font-family: Calibri, Carlito, var(--tk-sinhala, 'Iskoola Pota'), 'Nirmala UI', 'Segoe UI', sans-serif; font-size: 11pt; line-height: 1.15; color: #000; outline: none; min-height: 100%; user-select: text; cursor: text; word-wrap: break-word; position: relative; }
 .doc-content p, .doc-content div { margin: 0 0 8pt; }
-.doc-content h1 { font-family: 'Calibri Light', Calibri, sans-serif; font-size: 16pt; color: #2F5496; font-weight: 400; margin: 12pt 0 3pt; }
-.doc-content h2 { font-family: 'Calibri Light', Calibri, sans-serif; font-size: 13pt; color: #2F5496; font-weight: 400; margin: 10pt 0 2pt; }
+.doc-content h1 { font-family: 'Calibri Light', Calibri, var(--tk-sinhala, 'Iskoola Pota'), sans-serif; font-size: 16pt; color: #2F5496; font-weight: 400; margin: 12pt 0 3pt; }
+.doc-content h2 { font-family: 'Calibri Light', Calibri, var(--tk-sinhala, 'Iskoola Pota'), sans-serif; font-size: 13pt; color: #2F5496; font-weight: 400; margin: 10pt 0 2pt; }
 .doc-content h3 { font-size: 12pt; color: #1F3763; font-weight: 400; margin: 8pt 0 2pt; }
 .doc-content blockquote { margin: 0 0 8pt 40px; }
 .doc-content blockquote:not([style]) { font-style: italic; color: #404040; margin: 10pt 43pt; text-align: center; }
@@ -327,3 +327,19 @@ body.is-max .rz, body:not(.is-frameless) .rz { display: none; }
 .po-opt { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #5F584C; }
 .po-opt .field { min-width: 230px; }
 .po-check { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #2B2720; padding-bottom: 6px; }
+
+/* ---------- Documents: font picker ---------- */
+.fp { position: relative; display: inline-flex; align-items: stretch; }
+.fp-input { width: 100%; padding-right: 22px !important; }
+.fp-input.fp-missing { font-style: italic; color: #8A5A1A; }
+.fp-caret { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 20px; display: inline-flex; align-items: center; justify-content: center;
+  color: #6F6757; border-radius: 0 3px 3px 0; }
+.fp-caret:hover { background: #F1EBDD; }
+.fp.is-open .fp-input { border-color: #A8702A; }
+.fp-menu { width: 330px; max-height: 62vh; padding: 4px; }
+.fp-row { width: 100%; display: flex; align-items: baseline; gap: 10px; padding: 5px 8px; border-radius: 3px; text-align: left;
+  content-visibility: auto; contain-intrinsic-size: auto 30px; }
+.fp-row:hover, .fp-row.is-active { background: #F6E7C8; }
+.fp-name { font-size: 15px; color: #1E1B16; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+.fp-sample { font-size: 14px; color: #8A6A3A; white-space: nowrap; flex-shrink: 0; }
+.fp-none { padding: 14px 10px; color: #7A7468; font-size: 12.5px; text-align: center; line-height: 1.5; }

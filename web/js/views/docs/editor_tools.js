@@ -44,7 +44,7 @@
       if (!r) return null;
       let n = r.startContainer;
       // a selection that starts "between" nodes (e.g. just before a <span>) → the node it starts at
-      if (n.nodeType === 1 && n.childNodes[r.startOffset] && !r.collapsed) {
+      if (n.nodeType === 1 && n.childNodes[r.startOffset] && (!r.collapsed || r.startOffset === 0)) {   // caret at a line start: the text it is in front of
         n = n.childNodes[r.startOffset];
         while (n.nodeType === 1 && n.firstChild && !/^(IMG|BR|TABLE)$/.test(n.tagName)) n = n.firstChild;
       }

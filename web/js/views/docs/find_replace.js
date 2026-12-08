@@ -88,7 +88,10 @@
       if (!q) { this.idx = -1; this.render(); return; }
       const { text, parts } = this.textMap();
       const esc = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const re = new RegExp(this.wordBox.checked ? `\\b${esc}\\b` : esc, this.caseBox.checked ? 'g' : 'gi');
+      // whole words in any script: Sinhala vowel signs (\p{M}) are part of a word, \b only knows English
+      const W = '[\\p{L}\\p{M}\\p{N}_\\u200C\\u200D]';
+      const pat = this.wordBox.checked ? `(?<!${W})${esc}(?!${W})` : esc;
+      const re = new RegExp(pat, this.caseBox.checked ? 'gu' : 'giu');
       let m;
       while ((m = re.exec(text))) {
         if (!m[0].length) { re.lastIndex++; continue; }
