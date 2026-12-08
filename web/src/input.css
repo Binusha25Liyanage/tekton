@@ -132,6 +132,27 @@
   .st-thumb-img img { @apply w-full h-full object-contain pointer-events-none; }
   .st-thumb-badge { @apply absolute bottom-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-sm bg-bronze text-white text-[10px] leading-4 text-center font-mono; }
 
+
+  /* Documents — toolbar */
+  .dc-btn { @apply relative inline-flex items-center gap-1 h-7 min-w-[28px] px-1.5 justify-center rounded border border-transparent text-ink text-label-md transition-colors duration-state-change; }
+  .dc-btn:hover:not(:disabled) { @apply bg-parchment border-light-outline-variant; }
+  .dc-btn.is-on { @apply bg-parchment border-bronze; box-shadow: inset 0 -2px 0 #A8702A; }
+  .dc-btn:disabled { @apply opacity-40 cursor-not-allowed; }
+  .dc-color { @apply cursor-pointer overflow-hidden; }
+  .dc-color input { @apply absolute inset-0 opacity-0 cursor-pointer; }
+  .dc-color::after { content: ''; @apply absolute left-1.5 right-1.5 bottom-1 h-[3px] rounded-sm; background: var(--swatch, #A4442F); }
+
+  /* Documents — templates */
+  .tpl-card { @apply flex flex-col items-start gap-1.5 p-gutter-md rounded border border-light-outline-variant bg-parchment text-left shadow-carved transition-colors duration-state-change; }
+  .tpl-card:hover { @apply border-bronze bg-white; }
+  .tpl-icon { @apply w-10 h-10 rounded bg-limestone border border-granite flex items-center justify-center text-bronze; }
+
+  /* Documents — page */
+  .dc-sheet { @apply relative bg-white shrink-0; box-sizing: border-box; box-shadow: 0 10px 28px rgba(0,0,0,.35), 0 0 0 1px rgba(0,0,0,.15); }
+  .dc-guide { @apply absolute left-0 right-0 border-t border-dashed; border-color: rgba(168,112,42,.55); }
+  .dc-guide span { @apply absolute -top-2.5 right-1 px-1 font-mono text-[10px] bg-white text-bronze; }
+  .dc-handle { @apply absolute w-3 h-3 bg-bronze border-2 border-white rounded-sm z-10; cursor: nwse-resize; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+
   /* log */
   .log-line { @apply whitespace-pre-wrap break-words; }
   .tag-STEP { @apply text-rule-tint font-medium; }
@@ -147,3 +168,26 @@
 @keyframes dlg-in { from { opacity: 0; transform: translateY(6px) scale(0.99); } to { opacity: 1; transform: none; } }
 @keyframes fade-out { to { opacity: 0; visibility: hidden; } }
 .fade-out { animation: fade-out 250ms ease-out forwards; }
+
+/* Documents — editable content: Word-like defaults (Calibri 11pt, Word heading colours) */
+.doc-content { font-family: Calibri, Carlito, 'Segoe UI', sans-serif; font-size: 11pt; line-height: 1.15; color: #000; outline: none; min-height: 100%; user-select: text; cursor: text; word-wrap: break-word; position: relative; }
+.doc-content p, .doc-content div { margin: 0 0 8pt; }
+.doc-content h1 { font-family: 'Calibri Light', Calibri, sans-serif; font-size: 16pt; color: #2F5496; font-weight: 400; margin: 12pt 0 3pt; }
+.doc-content h2 { font-family: 'Calibri Light', Calibri, sans-serif; font-size: 13pt; color: #2F5496; font-weight: 400; margin: 10pt 0 2pt; }
+.doc-content h3 { font-size: 12pt; color: #1F3763; font-weight: 400; margin: 8pt 0 2pt; }
+.doc-content blockquote { margin: 0 0 8pt 40px; }
+.doc-content blockquote:not([style]) { font-style: italic; color: #404040; margin: 10pt 43pt; text-align: center; }
+.doc-content ul, .doc-content ol { margin: 0 0 8pt; padding-left: 36px; }
+.doc-content ul { list-style: disc; } .doc-content ol { list-style: decimal; }
+.doc-content li { margin: 0; }
+.doc-content li > p { margin: 0; }
+.doc-content table { border-collapse: collapse; width: 100%; margin: 0 0 8pt; }
+.doc-content td, .doc-content th { border: 1px solid #000; padding: 0 5.4pt; vertical-align: top; min-width: 24px; }
+.doc-content td > p, .doc-content th > p { margin: 0; }
+.doc-content th { font-weight: 700; text-align: left; }
+.doc-content hr { border: 0; border-top: 1px solid #999; margin: 6pt 0; }
+.doc-content hr.page-break { border-top: 2px dashed #A8702A; margin: 10pt 0; position: relative; overflow: visible; }
+.doc-content hr.page-break::after { content: 'PAGE BREAK'; position: absolute; left: 50%; top: -8px; transform: translateX(-50%); background: #fff; color: #A8702A; font: 600 9px/14px Inter, sans-serif; letter-spacing: 1px; padding: 0 6px; }
+.doc-content img { max-width: 100%; height: auto; display: inline-block; }
+.doc-content img.dc-img-selected { outline: 2px solid #A8702A; outline-offset: 1px; }
+.doc-content a { color: #0563C1; text-decoration: underline; }

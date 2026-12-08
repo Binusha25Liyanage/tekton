@@ -13,7 +13,8 @@ import time
 from datetime import datetime
 
 from core.config import (APP_NAME, APP_VERSION, LOG_DIR, WORK_DIR, INFO, OK, ERROR, STEP,
-                         SUPPORTED, CHOICES, PER_FILE_KEYS, DEFAULTS, migrate_legacy_settings)
+                         SUPPORTED, CHOICES, PER_FILE_KEYS, DEFAULTS, migrate_legacy_settings,
+                         USER_TEMPLATES_DIR, BUILTIN_TEMPLATES_DIR, EDITABLE_DOC_EXT)
 from core.documents import CONVERSIONS
 from core.events import EventBus
 from core.printer import Printer, JobMonitor
@@ -23,6 +24,7 @@ from app.print_queue import FileQueue
 from app.print_run import PrintRun
 from app.preview import PreviewService
 from app.studio import StudioSession
+from app.word import DocxReader, DocxWriter, WordAutomation, TemplateLibrary
 
 
 class Bridge:
@@ -36,6 +38,7 @@ class Bridge:
         self._queue = FileQueue()
         self._preview = PreviewService()
         self._studio = StudioSession()
+        self._templates = TemplateLibrary(BUILTIN_TEMPLATES_DIR, USER_TEMPLATES_DIR)
         self._devmodes = {}
         self._run = None
         self._answers = {}
@@ -447,6 +450,145 @@ class Bridge:
 
     def studio_close(self):
         self._studio.close()
+
+    # ==================================================================
+    #  Documents (Word editor)
+    # ==================================================================
+    def docs_templates(self):
+        return self._templates.list()
+
+    def docs_template(self, tid):
+        try:
+            return {"html": self._templates.load(tid)}
+        except Exception as e:
+            return {"error": str(e)}
+
+    def docs_save_template(self, name, html):
+        try:
+            path = self._templates.save(name, html)
+            self._log(OK, f"Documents: template saved — {name}")
+            return {"path": path}
+        except Exception as e:
+            return {"error": str(e)}
+
+    def docs_open_dialog(self):
+        res = self._dialog("OPEN", allow_multiple=False,
+                           file_types=("Documents (*.docx;*.doc;*.rtf;*.odt;*.txt)", "All files (*.*)"))
+        return self.docs_open(res[0]) if res else None
+
+    def docs_open(self, path):
+        """Any editable document -> editor HTML (+ the .docx used as the base when saving)."""
+        name = os.path.basename(path)
+        ext = os.path.splitext(path)[1].lower()
+        try:
+            if ext == ".txt":
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    lines = f.read().splitlines()
+                import html as h
+                body = "".join(f"<p>{h.escape(ln) or '<br>'}</p>" for ln in lines) or "<p><br></p>"
+                self._log(INFO, f"Documents: opened {name}")
+                return {"name": os.path.splitext(name)[0] + ".docx", "path": None, "base": None,
+                        "html": body, "page": None, "converted": True}
+            base = path
+            if ext != ".docx":
+                self._log(INFO, f"Documents: converting {name} to .docx with Microsoft Word…")
+                base = WordAutomation.to_docx(path)
+            reader = DocxReader(base)
+            html = reader.to_html()
+            self._log(INFO, f"Documents: opened {name}")
+            return {"name": name if ext == ".docx" else os.path.splitext(name)[0] + ".docx",
+                    "path": path if ext == ".docx" else None, "base": base, "html": html,
+                    "page": reader.page_setup(), "converted": ext != ".docx"}
+        except Exception as e:
+            self._log(ERROR, f"Documents: cannot open {name}: {e}")
+            return {"error": str(e)}
+
+    def docs_open_item(self, item_id):
+        it = self._queue.get(item_id)
+        if it is None:
+            return {"error": "File no longer in the list"}
+        return self.docs_open(it.path)
+
+    def _write_docx(self, html, out, base=None, page=None):
+        DocxWriter(base_path=base, page=page).write(html, out)
+        return out
+
+    def docs_save(self, html, path=None, base=None, name="Document.docx", page=None):
+        """Save as .docx (or .pdf if that is the chosen extension). path=None → Save As dialog."""
+        if not path:
+            res = self._dialog("SAVE", save_filename=name,
+                               file_types=("Word document (*.docx)", "PDF document (*.pdf)"))
+            if not res:
+                return None
+            path = res[0]
+        try:
+            if path.lower().endswith(".pdf"):
+                return self._export_pdf(html, path, base, page)
+            if not path.lower().endswith(".docx"):
+                path += ".docx"
+            self._write_docx(html, path, base, page)
+            self._log(OK, f"Documents: saved {path}")
+            return {"path": path, "pdf": False}
+        except Exception as e:
+            self._log(ERROR, f"Documents: save failed: {e}")
+            return {"error": str(e)}
+
+    def docs_export_pdf(self, html, base=None, name="Document.pdf", page=None):
+        res = self._dialog("SAVE", save_filename=os.path.splitext(name)[0] + ".pdf",
+                           file_types=("PDF document (*.pdf)",))
+        if not res:
+            return None
+        path = res[0] if res[0].lower().endswith(".pdf") else res[0] + ".pdf"
+        try:
+            return self._export_pdf(html, path, base, page)
+        except Exception as e:
+            self._log(ERROR, f"Documents: PDF export failed: {e}")
+            return {"error": f"PDF export needs Microsoft Word. ({e})"}
+
+    def _export_pdf(self, html, path, base, page):
+        os.makedirs(WORK_DIR, exist_ok=True)
+        tmp = os.path.join(WORK_DIR, f"export_{datetime.now():%H%M%S%f}.docx")
+        self._write_docx(html, tmp, base, page)
+        self._log(INFO, "Documents: exporting PDF with Microsoft Word…")
+        WordAutomation.to_pdf(tmp, path)
+        self._log(OK, f"Documents: PDF saved {path}")
+        return {"path": path, "pdf": True}
+
+    def docs_send_to_queue(self, html, base=None, name="Document.docx", page=None):
+        os.makedirs(WORK_DIR, exist_ok=True)
+        stem = os.path.splitext(os.path.basename(name))[0]
+        path = os.path.join(WORK_DIR, f"{stem}_edited_{datetime.now():%H%M%S}.docx")
+        try:
+            self._write_docx(html, path, base, page)
+        except Exception as e:
+            self._log(ERROR, f"Documents: could not prepare the file: {e}")
+            return {"error": str(e)}
+        self._log(OK, f"Documents: sent {os.path.basename(path)} to the print queue")
+        return {"rows": self.add_paths([path]), "path": path}
+
+    def docs_open_in_word(self, html, path=None, base=None, name="Document.docx", page=None):
+        """Saves (to the document's own path, or a work copy) and opens it in Microsoft Word."""
+        try:
+            if not path:
+                os.makedirs(WORK_DIR, exist_ok=True)
+                path = os.path.join(WORK_DIR, f"{os.path.splitext(os.path.basename(name))[0]}_{datetime.now():%H%M%S}.docx")
+            self._write_docx(html, path, base, page)
+            WordAutomation.open_in_word(path)
+            self._log(OK, f"Documents: opened in Microsoft Word — {path}")
+            return {"path": path}
+        except Exception as e:
+            self._log(ERROR, f"Documents: could not open in Word: {e}")
+            return {"error": str(e)}
+
+    def docs_pick_image(self):
+        return self.studio_pick_image()
+
+    def item_editor(self, item_id):
+        """Which editor opens a queue file: 'docs' for Word-type files, 'studio' for the rest."""
+        it = self._queue.get(item_id)
+        if it is None:
+            return None
+        return "docs" if it.path.lower().endswith(EDITABLE_DOC_EXT) else "studio"
 
     def save_signature(self, data_url):
         self._store.set("signature", data_url)

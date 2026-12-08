@@ -80,7 +80,7 @@ class Branding:
 
 
 class DesktopIntegration:
-    LEGACY_SHORTCUT_NAMES = ["LAPICIDA Batch Print.lnk"]
+    LEGACY_SHORTCUT_NAMES = ["LAPICIDA Batch Print.lnk", "TEKTON Print and PDF Studio.lnk"]
 
     @staticmethod
     def set_taskbar_identity():

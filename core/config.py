@@ -4,8 +4,8 @@ import shutil
 import sys
 
 APP_NAME = "TEKTON"
-APP_SUBTITLE = "Print & PDF Studio"
-APP_VERSION = "3.0.0"
+APP_SUBTITLE = "Print & Document Studio"
+APP_VERSION = "3.1.0"
 APP_ID = "Lakmee.Tekton.PrintStudio"          # Windows taskbar identity
 APP_TAGLINE = "Master builder of print runs"
 
@@ -21,7 +21,9 @@ _APPDATA = os.environ.get("APPDATA", os.path.expanduser("~"))
 DATA_DIR = os.path.join(_APPDATA, "Tekton")
 SETTINGS_FILE = os.path.join(DATA_DIR, "settings.json")
 LOG_DIR = os.path.join(DATA_DIR, "logs")
-WORK_DIR = os.path.join(DATA_DIR, "work")          # edited PDFs sent to the print queue
+WORK_DIR = os.path.join(DATA_DIR, "work")          # edited files sent to the print queue
+USER_TEMPLATES_DIR = os.path.join(DATA_DIR, "templates")
+BUILTIN_TEMPLATES_DIR = os.path.join(ASSETS_DIR, "templates")
 LEGACY_SETTINGS = os.path.join(_APPDATA, "Lapicida", "settings.json")
 
 CREATE_NO_WINDOW = 0x08000000
@@ -36,6 +38,7 @@ WORD_EXT = (".docx", ".doc", ".rtf", ".txt")
 EXCEL_EXT = (".xlsx", ".xlsm", ".xls", ".csv")
 PPT_EXT = (".pptx", ".ppt")
 SUPPORTED = PDF_EXT + IMAGE_EXT + WORD_EXT + EXCEL_EXT + PPT_EXT
+EDITABLE_DOC_EXT = (".docx", ".doc", ".rtf", ".odt", ".txt")      # opened in the Documents editor
 
 # ---- paper sizes: name -> (Windows DMPAPER code, width mm, height mm) ----
 PAPERS = {

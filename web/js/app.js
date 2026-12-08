@@ -1,6 +1,6 @@
 /* App — TEKTON's top-level controller.
  * Splash screen, sidebar navigation, top-bar printer badge, event routing from Python,
- * global keyboard shortcuts. Owns the views: QueueView, PdfStudioView.
+ * global keyboard shortcuts. Owns the views: QueueView, PdfStudioView, WordEditorView.
  */
 (() => {
   'use strict';
@@ -24,6 +24,7 @@
       TK.icons();
       this.queue = new TK.QueueView(this);
       this.studio = new TK.PdfStudioView(this);
+      this.docs = new TK.WordEditorView(this);
       this.wire();
       this.splash(25, 'Loading settings…');
       const init = await api.init();
@@ -62,7 +63,7 @@
         const b = e.target.closest('[data-act]');
         if (!b || b.disabled) return null;
         const act = b.dataset.act;
-        for (const v of [this.studio, this.queue]) if (v.handles(act)) return v.run(act, b);
+        for (const v of [this.docs, this.studio, this.queue]) if (v.handles(act)) return v.run(act, b);
         return null;
       });
       $('#chip').addEventListener('click', () => this.queue.run('check'));
@@ -76,7 +77,7 @@
       if (view === 'studio' && this.studio.doc && this.studio.fitWidth) requestAnimationFrame(() => this.studio.setZoom('fit', true));
       if (view === 'queue') this.queue.updateSelectionUi();
       if (view === 'studio') this.setStatus(this.studio.doc ? `PDF Studio · ${this.studio.doc.name}` : 'PDF Studio');
-      if (view === 'docs') this.setStatus('Documents — coming in Phase 2');
+      if (view === 'docs') this.docs.onShow();
     }
 
     onKey(e) {
@@ -86,10 +87,13 @@
         return;
       }
       if (TK.PreviewWindow.current) return TK.PreviewWindow.current.onKey(e);
-      const inField = /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable;
-      if (inField) return null;
       if (e.ctrlKey && e.key === '1') { e.preventDefault(); return this.navigate('queue'); }
       if (e.ctrlKey && e.key === '2') { e.preventDefault(); return this.navigate('studio'); }
+      if (e.ctrlKey && e.key === '3') { e.preventDefault(); return this.navigate('docs'); }
+      // Documents: Ctrl shortcuts work while typing in the editor
+      if (this.view === 'docs' && (e.ctrlKey || e.metaKey)) return this.docs.onKey(e);
+      const inField = /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable;
+      if (inField) return null;
       if (this.view === 'queue') return this.queue.onKey(e);
       if (this.view === 'studio') return this.studio.onKey(e);
       return null;

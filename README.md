@@ -1,9 +1,9 @@
-# TEKTON — Print & PDF Studio
+# TEKTON — Print & Document Studio
 
 *Tekton* (Greek τέκτων): master builder.
-TEKTON is a Windows desktop app for Lakmee Holdings that **prints many files at once**, with each file's own settings, a preview and a full activity log. It also includes a **PDF Studio** for editing PDFs before printing.
+TEKTON is a Windows desktop app for Lakmee Holdings that **prints many files at once**, with each file's own settings, a preview and a full activity log. It also includes a **PDF Studio** for editing PDFs and a **Documents** word processor for Word files.
 
-Version **3.0.0** covers the OOP restructure and Phase 1 (TEKTON rename and PDF Studio).
+Version **3.1.0**: v3.0 was the OOP restructure and Phase 1 (PDF Studio). v3.1 adds Phase 2, Documents.
 
 ## Features
 **Print Queue**
@@ -19,6 +19,14 @@ Version **3.0.0** covers the OOP restructure and Phase 1 (TEKTON rename and PDF 
 - Page tools: rotate, reorder (drag thumbnails), delete, duplicate, insert blank pages, merge other PDFs.
 - Search text with highlighted matches. Undo/redo. Zoom and fit-to-width.
 - Save, Save As, or **Send to Print Queue**.
+
+**Documents** (Word editor)
+- Open .docx, .doc, .rtf and .txt files. The .doc and .rtf files are converted with Word.
+- New documents from templates: blank, business letter (Lakmee letterhead), memo, notice and short report. You can also save your own templates.
+- Formatting: paragraph styles, any font (including Iskoola Pota and Nirmala UI for Sinhala/Tamil), size, bold, italic, underline, strikethrough, super/subscript, text colour, highlight, alignment, bullets and numbering, indent.
+- Pictures anywhere in the text (insert or paste, then drag the corner to resize), tables (Tab moves between cells, add/delete rows and columns), page breaks and lines.
+- Clean pasting from Word or web pages. Page size (A4/Letter/Legal/A5), orientation and margins. Page guides, plus word and page counts.
+- Save as .docx (an opened file keeps its own page setup, headers, footers and styles), Export PDF (uses Microsoft Word), Send to Print Queue, and **Open in Word** for complex layouts.
 
 ## Setup (Python 3.12)
 ```
@@ -62,17 +70,20 @@ app/                      application layer
   print_run.py            PrintRun (one batch)
   preview.py              PreviewService
   studio.py               StudioSession, PdfWriterJob (PDF Studio engine)
+  word.py                 DocxReader, DocxWriter, WordAutomation, TemplateLibrary (Documents engine)
 web/                      UI (pywebview + HTML/Tailwind, offline)
   index.html
   js/core/                util (TK namespace, Toast), ApiClient
   js/ui/                  Dialog hierarchy, ActivityLog
   js/views/               QueueView (+FileTable, SettingsPanel), PreviewWindow
   js/views/studio/        Annotation hierarchy, StudioDocument/Page/History, PdfStudioView
+  js/views/docs/          WordEditorView, editor tools (selection, paste, images, tables, page guides)
   js/app.js               App (navigation, splash, events, shortcuts)
+assets/templates/         built-in document templates (HTML; add your own here)
 tools/set_logo.py         logo pipeline
 docs/                     architecture, design system, Stitch prompts
 ```
 See **docs/ARCHITECTURE.md** for the class design and the OOP concepts used.
 
 ## Data
-Settings, rules, the saved signature and daily logs are stored in `%APPDATA%\Tekton\`. Edited PDFs that are sent to the print queue go to `%APPDATA%\Tekton\work\`.
+Settings, rules, the saved signature and daily logs are stored in `%APPDATA%\Tekton\`. Edited files that are sent to the print queue go to `%APPDATA%\Tekton\work\`, and your own templates to `%APPDATA%\Tekton\templates\`.

@@ -244,9 +244,13 @@
       if (info) new TK.FileSettingsDialog(this.app, ids, info, (rows) => this.table.set(rows)).open();
     }
 
-    openInStudio() {
+    /** Word-type files open in Documents, everything else in PDF Studio. */
+    async openInStudio() {
       const row = this.table.selectedRows()[0];
-      if (row) this.app.studio.openQueueItem(row);
+      if (!row) return;
+      const editor = await api.item_editor(row.id);
+      if (editor === 'docs') this.app.docs.openQueueItem(row);
+      else this.app.studio.openQueueItem(row);
     }
 
     openPreview() {

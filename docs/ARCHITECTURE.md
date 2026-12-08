@@ -1,4 +1,4 @@
-# TEKTON — Architecture & OOP Design (v3.0.0)
+# TEKTON — Architecture & OOP Design (v3.1.0)
 
 ## 1. Layers
 ```
@@ -50,6 +50,11 @@ The print engine only ever calls `doc.pages()`. It never checks which file type 
 | `QueueItem` / `FileQueue` | The print list (thread-safe). |
 | `PreviewService` | Renders preview sheets and caches them. |
 | `StudioSession` / `PdfWriterJob` | PDF Studio: open/merge/render/search, then write the edited PDF (pypdf + reportlab). |
+| `DocxReader` | .docx → editor HTML: styles, fonts, sizes, colours, highlight/shading, alignment, indents, bullet/numbered lists (read from the numbering part), tables, images, page breaks, hyperlinks. |
+| `DocxWriter` | Editor HTML → .docx. Re-uses the **original file as the base**, so page size, margins, headers, footers and styles survive. Writes complex-script fonts (Sinhala/Tamil). |
+| `HtmlTree` / `HtmlNode` | Small HTML parser used by `DocxWriter`. |
+| `WordAutomation` | Microsoft Word via COM: .doc/.rtf → .docx, .docx → PDF, open in Word. |
+| `TemplateLibrary` | Built-in templates (`assets/templates`) + user templates (`%APPDATA%\Tekton\templates`). |
 | `Bridge` | **Facade**: the only object JavaScript talks to. It delegates everything to the classes above. |
 | `Branding` / `DesktopIntegration` | Logo → icons; shortcuts and taskbar identity. |
 | `TektonApp` | Creates the window and connects the Bridge. |
@@ -76,6 +81,10 @@ Annotation (base)            position, move, resize, rotate-with-page, serialise
  └─ InkAnnotation
 StudioPage · StudioDocument · History (Memento: undo/redo)
 PdfStudioView
+WordDocumentState            name, paths, page setup, dirty flag
+SelectionKeeper · PasteSanitizer · ImageResizer · TableTools · PageGuides
+TemplatePickerDialog · InsertTableDialog · PromptDialog   (Dialog subclasses)
+WordEditorView               Documents screen controller
 App                          navigation, splash, event routing, shortcuts
 ```
 
@@ -99,5 +108,7 @@ App                          navigation, splash, event routing, shortcuts
 
 **PDF Studio save:** UI `StudioDocument.toJSON()` → `studio_save` → `PdfWriterJob.write()`. For each page: copy it, apply the extra rotation, `transfer_rotation_to_content()`, draw the objects with reportlab in displayed coordinates, then `merge_transformed_page()`.
 
+**Documents save:** `WordEditorView.html()` (the editor HTML without editor-only markup) → `docs_save` → `DocxWriter(base=original .docx)`. The writer clears the body, keeps the section properties (page setup, headers, footers), then rebuilds the paragraphs, lists, tables and pictures from the HTML. Export PDF and Send to Print Queue write a .docx first. The print queue then converts it with Word (`WordDocument`), so printing uses Word's own layout.
+
 ## 6. Testing approach
-The real `Bridge` runs behind a small local HTTP server with a fake `Printer` subclass and a fake `PrintJob`, which is possible because of dependency injection. Headless Chromium then drives the real UI: the queue, rules, per-file settings, preview, a print run with paper grouping and pause, and the PDF Studio (text, highlight, rectangle, pen, image, signature, search, page rotate/delete/blank, undo, Save As, Send to Print Queue). The saved PDFs are then rendered and checked against the expected positions.
+The real `Bridge` runs behind a small local HTTP server with a fake `Printer` subclass and a fake `PrintJob`, which is possible because of dependency injection. Headless Chromium then drives the real UI: the queue, rules, per-file settings, preview, a print run with paper grouping and pause, and the PDF Studio (text, highlight, rectangle, pen, image, signature, search, page rotate/delete/blank, undo, Save As, Send to Print Queue) and Documents (templates, bold + size, table with Tab navigation and row insert, picture insert and resize, Save, opening a Legal .docx with header/footer/lists/image/Sinhala, editing and re-saving, Send to Print Queue, reopening from the queue). The saved PDFs and .docx files are then checked: object positions, page size, header/footer, styles, runs, tables and images.

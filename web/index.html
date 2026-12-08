@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>TEKTON — Print &amp; PDF Studio</title>
+  <title>TEKTON — Print &amp; Document Studio</title>
   <link rel="stylesheet" href="css/app.css">
   <script src="vendor/lucide.min.js"></script>
 </head>
@@ -22,7 +22,7 @@
         </div>
         <div class="flex items-center justify-between">
           <span id="splash-text" class="font-mono text-mono-xs text-light-on-surface-variant">Starting…</span>
-          <span class="font-mono text-mono-xs text-light-on-surface-variant"><span class="app-version">v3.0.0</span> · Lakmee Holdings · IT</span>
+          <span class="font-mono text-mono-xs text-light-on-surface-variant"><span class="app-version">v3.1.0</span> · Lakmee Holdings · IT</span>
         </div>
       </div>
     </main>
@@ -34,7 +34,7 @@
       <img src="img/emblem_small.png" alt="" class="w-9 h-9 rounded-full object-cover">
       <div class="flex items-baseline gap-gutter-sm">
         <h1 class="font-headline text-headline-md text-on-slate tracking-wider">TEKTON</h1>
-        <span class="text-body-sm text-light-outline-variant">Print &amp; PDF Studio</span>
+        <span class="text-body-sm text-light-outline-variant">Print &amp; Document Studio</span>
       </div>
     </div>
     <button id="chip" type="button" title="Click to check the printer"
@@ -50,9 +50,9 @@
     <nav class="w-[84px] shrink-0 bg-slate border-r border-granite flex flex-col items-stretch py-gutter-sm gap-1">
       <button type="button" class="side-nav is-active" data-nav="queue" title="Print Queue (Ctrl+1)"><i data-lucide="printer" class="w-5 h-5"></i><span>Print Queue</span></button>
       <button type="button" class="side-nav" data-nav="studio" title="PDF Studio (Ctrl+2)"><i data-lucide="file-pen-line" class="w-5 h-5"></i><span>PDF Studio</span></button>
-      <button type="button" class="side-nav" data-nav="docs" title="Documents (Phase 2)"><i data-lucide="file-text" class="w-5 h-5"></i><span>Documents</span><em class="side-badge">soon</em></button>
+      <button type="button" class="side-nav" data-nav="docs" title="Documents (Ctrl+3)"><i data-lucide="file-text" class="w-5 h-5"></i><span>Documents</span></button>
       <div class="flex-1"></div>
-      <span class="text-center font-mono text-mono-xs text-light-outline-variant app-version">v3.0.0</span>
+      <span class="text-center font-mono text-mono-xs text-light-outline-variant app-version">v3.1.0</span>
     </nav>
 
     <!-- ============================ VIEW: PRINT QUEUE ============================ -->
@@ -73,7 +73,7 @@
           <button type="button" class="btn" data-act="reset-sel" data-needs-sel><span>Reset Selected</span></button>
           <button type="button" class="btn" data-act="rules"><i data-lucide="scroll-text" class="w-4 h-4 text-bronze"></i><span>Rules…</span></button>
           <span class="divider-v"></span>
-          <button type="button" class="btn" data-act="open-studio" disabled title="Open the selected file in PDF Studio"><i data-lucide="file-pen-line" class="w-4 h-4 text-bronze"></i><span>Open in PDF Studio</span></button>
+          <button type="button" class="btn" data-act="open-studio" disabled title="Edit the selected file — Word files open in Documents, PDFs and images in PDF Studio"><i data-lucide="file-pen-line" class="w-4 h-4 text-bronze"></i><span>Open to Edit</span></button>
         </div>
         <span class="text-body-sm text-light-on-surface-variant hidden 2xl:inline">Select rows → Edit Selected · double-click a row</span>
       </nav>
@@ -293,18 +293,120 @@
       </div>
     </section>
 
-    <!-- ============================ VIEW: DOCUMENTS (Phase 2) ============================ -->
-    <section id="view-docs" class="view flex-1 flex flex-col items-center justify-center text-center gap-gutter-md p-gutter-xl" hidden>
-      <img src="img/emblem.png" alt="" class="w-32 h-32 rounded-full opacity-30 grayscale">
-      <p class="font-headline text-title-md text-granite">DOCUMENTS — COMING IN PHASE 2</p>
-      <p class="text-body-md text-light-on-surface-variant max-w-[560px]">A built-in word processor: open and edit Word files, insert images anywhere in the text, create new documents from templates, save as DOCX or PDF and print through TEKTON. Complex files will also get an “Open in Word” button.</p>
+    <!-- ============================ VIEW: DOCUMENTS ============================ -->
+    <section id="view-docs" class="view flex-1 flex flex-col min-w-0" hidden>
+      <!-- file toolbar -->
+      <nav class="dc-toolbar bg-parchment border-b border-granite px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm shrink-0">
+        <div class="flex flex-wrap items-center gap-gutter-xs">
+          <button type="button" class="btn" data-act="dc-new" title="New from template (Ctrl+N)"><i data-lucide="file-plus" class="w-4 h-4 text-granite"></i><span>New</span></button>
+          <button type="button" class="btn" data-act="dc-open" title="Open .docx / .doc / .rtf / .txt (Ctrl+O)"><i data-lucide="folder-open" class="w-4 h-4 text-granite"></i><span>Open</span></button>
+          <span class="divider-v"></span>
+          <button type="button" class="btn btn-strong" data-act="dc-save" data-needs-doc title="Save (Ctrl+S)"><i data-lucide="save" class="w-4 h-4 text-bronze"></i><span>Save</span></button>
+          <button type="button" class="btn" data-act="dc-save-as" data-needs-doc title="Save as .docx or .pdf (Ctrl+Shift+S)"><span>Save As…</span></button>
+          <button type="button" class="btn" data-act="dc-pdf" data-needs-doc title="Export a PDF copy (uses Microsoft Word)"><i data-lucide="file-down" class="w-4 h-4 text-granite"></i><span>Export PDF</span></button>
+          <button type="button" class="btn" data-act="dc-send" data-needs-doc title="Add to the print queue (Ctrl+P)"><i data-lucide="send" class="w-4 h-4 text-bronze"></i><span>Send to Print Queue</span></button>
+          <button type="button" class="btn" data-act="dc-word" data-needs-doc title="Open in Microsoft Word for advanced layout"><i data-lucide="external-link" class="w-4 h-4 text-granite"></i><span>Open in Word</span></button>
+          <button type="button" class="btn" data-act="dc-template" data-needs-doc title="Save this document as a reusable template"><i data-lucide="layout-template" class="w-4 h-4 text-granite"></i><span>Save as Template</span></button>
+        </div>
+        <div class="flex items-center gap-gutter-xs">
+          <label class="text-body-sm text-light-on-surface-variant">Page</label>
+          <select id="dc-paper" class="field !py-0.5 w-24" data-needs-doc></select>
+          <button type="button" id="dc-orient" class="btn !py-0.5" data-act="dc-orient-toggle" data-needs-doc title="Portrait / Landscape">Portrait</button>
+          <select id="dc-margins" class="field !py-0.5 w-28" data-needs-doc title="Margins"></select>
+          <span class="divider-v"></span>
+          <select id="dc-zoom" class="field !py-0.5 w-24 font-mono" data-needs-doc>
+            <option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="fit">Fit width</option>
+          </select>
+        </div>
+      </nav>
+      <!-- format toolbar -->
+      <div class="dc-toolbar bg-limestone border-b border-granite px-gutter-lg py-1.5 flex flex-wrap items-center gap-1 shrink-0">
+        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="undo" title="Undo (Ctrl+Z)" data-needs-doc><i data-lucide="undo-2" class="w-4 h-4"></i></button>
+        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="redo" title="Redo (Ctrl+Y)" data-needs-doc><i data-lucide="redo-2" class="w-4 h-4"></i></button>
+        <span class="divider-v"></span>
+        <select id="dc-block" class="field !py-0.5 w-[104px]" title="Paragraph style" data-needs-doc></select>
+        <select id="dc-font" class="field !py-0.5 w-32" title="Font" data-needs-doc></select>
+        <select id="dc-size" class="field !py-0.5 w-16 font-mono" title="Font size (pt)" data-needs-doc></select>
+        <span class="divider-v"></span>
+        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="bold" title="Bold (Ctrl+B)" data-needs-doc><i data-lucide="bold" class="w-4 h-4"></i></button>
+        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="italic" title="Italic (Ctrl+I)" data-needs-doc><i data-lucide="italic" class="w-4 h-4"></i></button>
+        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="underline" title="Underline (Ctrl+U)" data-needs-doc><i data-lucide="underline" class="w-4 h-4"></i></button>
+        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="strikeThrough" title="Strikethrough" data-needs-doc><i data-lucide="strikethrough" class="w-4 h-4"></i></button>
+        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="superscript" title="Superscript" data-needs-doc><i data-lucide="superscript" class="w-4 h-4"></i></button>
+        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="subscript" title="Subscript" data-needs-doc><i data-lucide="subscript" class="w-4 h-4"></i></button>
+        <label class="dc-btn dc-color" title="Text colour"><i data-lucide="baseline" class="w-4 h-4"></i><input type="color" id="dc-color" value="#A4442F" data-needs-doc></label>
+        <label class="dc-btn dc-color" title="Highlight colour"><i data-lucide="highlighter" class="w-4 h-4"></i><input type="color" id="dc-hilite" value="#FFF2A8" data-needs-doc></label>
+        <span class="divider-v"></span>
+        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="justifyLeft" title="Align left" data-needs-doc><i data-lucide="align-left" class="w-4 h-4"></i></button>
+        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="justifyCenter" title="Centre" data-needs-doc><i data-lucide="align-center" class="w-4 h-4"></i></button>
+        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="justifyRight" title="Align right" data-needs-doc><i data-lucide="align-right" class="w-4 h-4"></i></button>
+        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="justifyFull" title="Justify" data-needs-doc><i data-lucide="align-justify" class="w-4 h-4"></i></button>
+        <span class="divider-v"></span>
+        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="insertUnorderedList" title="Bullets" data-needs-doc><i data-lucide="list" class="w-4 h-4"></i></button>
+        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="insertOrderedList" title="Numbering" data-needs-doc><i data-lucide="list-ordered" class="w-4 h-4"></i></button>
+        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="outdent" title="Decrease indent" data-needs-doc><i data-lucide="indent-decrease" class="w-4 h-4"></i></button>
+        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="indent" title="Increase indent" data-needs-doc><i data-lucide="indent-increase" class="w-4 h-4"></i></button>
+        <span class="divider-v"></span>
+        <button type="button" class="dc-btn" data-act="dc-image" title="Insert picture at the cursor" data-needs-doc><i data-lucide="image-plus" class="w-4 h-4"></i><span>Picture</span></button>
+        <button type="button" class="dc-btn" data-act="dc-table" title="Insert table" data-needs-doc><i data-lucide="table" class="w-4 h-4"></i><span>Table</span></button>
+        <button type="button" class="dc-btn" data-act="dc-pagebreak" title="Page break" data-needs-doc><i data-lucide="file-minus-2" class="w-4 h-4"></i></button>
+        <button type="button" class="dc-btn" data-act="dc-rule" title="Horizontal line" data-needs-doc><i data-lucide="minus" class="w-4 h-4"></i></button>
+        <button type="button" class="dc-btn" data-act="dc-cmd" data-cmd="removeFormat" title="Clear formatting" data-needs-doc><i data-lucide="remove-formatting" class="w-4 h-4"></i></button>
+        <span id="dc-table-tools" class="flex items-center gap-1 ml-1 pl-2 border-l border-light-outline-variant" hidden>
+          <span class="text-label-sm text-light-on-surface-variant mr-1">TABLE</span>
+          <button type="button" class="dc-btn" data-act="dc-tbl" data-op="row-below" title="Insert row below"><i data-lucide="between-horizontal-end" class="w-4 h-4"></i></button>
+          <button type="button" class="dc-btn" data-act="dc-tbl" data-op="col-right" title="Insert column right"><i data-lucide="between-vertical-end" class="w-4 h-4"></i></button>
+          <button type="button" class="dc-btn" data-act="dc-tbl" data-op="row-delete" title="Delete row"><i data-lucide="rows-3" class="w-4 h-4"></i><span>−row</span></button>
+          <button type="button" class="dc-btn" data-act="dc-tbl" data-op="col-delete" title="Delete column"><i data-lucide="columns-3" class="w-4 h-4"></i><span>−col</span></button>
+          <button type="button" class="dc-btn !text-terracotta" data-act="dc-tbl" data-op="delete" title="Delete table"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        </span>
+      </div>
+
+      <!-- empty state: template gallery -->
+      <div id="dc-empty" class="flex-1 overflow-y-auto">
+        <div class="max-w-[980px] mx-auto py-gutter-xl px-gutter-xl">
+          <div class="flex items-center gap-gutter-lg mb-gutter-xl">
+            <img src="img/emblem.png" alt="" class="w-20 h-20 rounded-full opacity-40 grayscale">
+            <div>
+              <p class="font-headline text-headline-md text-ink">DOCUMENTS</p>
+              <p class="text-body-md text-light-on-surface-variant">Write letters, memos and notices, or open a Word file to edit it. Add pictures and tables anywhere, then save as Word or PDF, or send it straight to the print queue.</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mb-gutter-md">
+            <h2 class="section-title">START FROM A TEMPLATE</h2>
+            <button type="button" class="btn-primary" data-act="dc-open"><i data-lucide="folder-open" class="w-4 h-4"></i>Open a Word file</button>
+          </div>
+          <div id="dc-gallery" class="grid grid-cols-3 gap-gutter-md"></div>
+          <p class="text-body-sm text-light-on-surface-variant mt-gutter-lg">Tip: in the Print Queue, select a Word file and click <b>Open to Edit</b>.</p>
+        </div>
+      </div>
+
+      <!-- editor -->
+      <div id="dc-work" class="flex-1 flex flex-col min-h-0" hidden>
+        <div id="dc-scroll" class="flex-1 bg-stone-canvas overflow-auto">
+          <div class="py-gutter-xl px-gutter-xl flex justify-center min-w-fit">
+            <div id="dc-sheet" class="dc-sheet">
+              <div id="dc-guides" class="absolute inset-0 pointer-events-none"></div>
+              <div id="dc-editor" class="doc-content" contenteditable="true" spellcheck="true"></div>
+            </div>
+          </div>
+        </div>
+        <div class="bg-parchment border-t border-light-outline-variant px-gutter-lg py-1 flex items-center justify-between gap-gutter-md shrink-0">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <button type="button" class="btn-icon !w-6 !h-6" data-act="dc-close" title="Close document" data-needs-doc><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+            <span id="dc-title" class="font-medium text-body-md text-ink truncate max-w-[360px]">No document</span>
+            <span id="dc-stats" class="font-mono text-mono-xs text-light-on-surface-variant whitespace-nowrap"></span>
+          </div>
+          <span class="text-body-sm text-light-on-surface-variant">Page guides are approximate — Word decides the final page breaks. Complex layouts: use <b>Open in Word</b>.</span>
+        </div>
+      </div>
     </section>
   </div>
 
   <!-- ============================ STATUS BAR ============================ -->
   <div class="bg-limestone border-t border-light-outline-variant px-gutter-lg py-1 flex items-center justify-between text-body-sm text-light-on-surface-variant shrink-0">
     <span id="status" class="font-mono text-mono-xs tabular-nums">No files</span>
-    <span class="font-mono text-mono-xs">TEKTON <span class="app-version">v3.0.0</span></span>
+    <span class="font-mono text-mono-xs">TEKTON <span class="app-version">v3.1.0</span></span>
   </div>
 
   <div id="preview-root"></div>
@@ -319,6 +421,8 @@
   <script src="js/views/studio/annotations.js"></script>
   <script src="js/views/studio/studio_model.js"></script>
   <script src="js/views/studio/pdf_studio_view.js"></script>
+  <script src="js/views/docs/editor_tools.js"></script>
+  <script src="js/views/docs/word_editor_view.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
