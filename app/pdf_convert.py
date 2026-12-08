@@ -21,8 +21,6 @@ import re
 import statistics
 from dataclasses import dataclass, field
 
-import pdfplumber
-
 from core.documents import PDFIUM_LOCK
 
 PT_TO_PX = 96 / 72
@@ -233,6 +231,12 @@ class PdfToWordConverter:
     def convert(self):
         blocks_all, stats = [], {"tables": 0, "images": 0}
         warnings = []
+        try:
+            import pdfplumber                       # imported here: TEKTON still starts without it
+        except ImportError:
+            raise RuntimeError("PDF → Word needs the 'pdfplumber' package, which is not installed.\n"
+                               "Close TEKTON, then in the project folder run:\n"
+                               "    .venv\\Scripts\\pip install pdfplumber") from None
         with pdfplumber.open(self.path) as pdf:
             if not pdf.pages:
                 raise ValueError("The PDF has no pages.")
