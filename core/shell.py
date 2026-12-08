@@ -92,10 +92,25 @@ class DesktopIntegration:
 
     @staticmethod
     def _launch_target():
+        """The shortcut must start pythonw.exe (the windowless Python), never python.exe —
+        python.exe opens a black console window next to TEKTON.
+        Preference: the project's own .venv → the Python running this → the py launcher (pyw)."""
         if getattr(sys, "frozen", False):
             return sys.executable, ""
-        pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
-        return (pyw if os.path.isfile(pyw) else sys.executable), f'"{MAIN_SCRIPT}"'
+        script = f'"{MAIN_SCRIPT}"'
+        candidates = [
+            os.path.join(BASE_DIR, ".venv", "Scripts", "pythonw.exe"),
+            os.path.join(BASE_DIR, "venv", "Scripts", "pythonw.exe"),
+            os.path.join(os.path.dirname(sys.executable), "pythonw.exe"),
+            os.path.join(sys.base_prefix, "pythonw.exe"),
+        ]
+        for pyw in candidates:
+            if os.path.isfile(pyw):
+                return pyw, script
+        pyw_launcher = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "pyw.exe")
+        if os.path.isfile(pyw_launcher):
+            return pyw_launcher, f"-3.12 {script}"
+        return sys.executable, script                      # last resort (console will show)
 
     @staticmethod
     def _folder(csidl):
