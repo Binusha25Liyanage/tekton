@@ -134,6 +134,51 @@ class DesktopIntegration:
             return False
 
     @classmethod
+    def retag_shortcuts(cls):
+        """Existing TEKTON shortcuts (desktop, Start Menu, pinned to the taskbar) get the current
+        taskbar ID, so a pinned icon and the running window stay one taskbar button after the ID
+        changed in v3.6. Silent, best effort."""
+        try:
+            import pythoncom
+            from win32com.shell import shell
+            from win32com.propsys import propsys, pscon
+        except ImportError:
+            return 0
+        pythoncom.CoInitialize()
+        fixed = 0
+        try:
+            folders = list(cls._locations())
+            pinned = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Internet Explorer",
+                                  "Quick Launch", "User Pinned", "TaskBar")
+            folders.append(pinned)
+            for folder in folders:
+                if not os.path.isdir(folder):
+                    continue
+                for name in os.listdir(folder):
+                    if not (name.lower().endswith(".lnk") and name.upper().startswith(APP_NAME.upper())):
+                        continue
+                    path = os.path.join(folder, name)
+                    try:
+                        link = pythoncom.CoCreateInstance(shell.CLSID_ShellLink, None,
+                                                          pythoncom.CLSCTX_INPROC_SERVER, shell.IID_IShellLink)
+                        persist = link.QueryInterface(pythoncom.IID_IPersistFile)
+                        persist.Load(path, 2)                                # STGM_READWRITE
+                        store = link.QueryInterface(propsys.IID_IPropertyStore)
+                        current = store.GetValue(pscon.PKEY_AppUserModel_ID).GetValue()
+                        if current == APP_ID:
+                            continue
+                        store.SetValue(pscon.PKEY_AppUserModel_ID,
+                                       propsys.PROPVARIANTType(APP_ID, pythoncom.VT_LPWSTR))
+                        store.Commit()
+                        persist.Save(path, 0)
+                        fixed += 1
+                    except Exception:
+                        continue
+        finally:
+            pythoncom.CoUninitialize()
+        return fixed
+
+    @classmethod
     def create_shortcuts(cls):
         """Desktop + Start Menu shortcuts carrying the icon AND the taskbar ID.
         Also removes the old LAPICIDA shortcuts."""

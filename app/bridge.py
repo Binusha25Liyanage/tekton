@@ -28,13 +28,16 @@ from app.word import DocxReader, DocxWriter, WordAutomation, TemplateLibrary
 from app.pdf_convert import PdfToWordConverter
 from app.paste_import import ClipboardFiles, ItemImporter, KINDS
 from app.fonts import FontCatalog
+from app.dictation import Dictation, LANGUAGES as DICTATION_LANGUAGES
 
 
 class Bridge:
-    def __init__(self, printer_cls=Printer, chrome=None):
+    def __init__(self, printer_cls=Printer, chrome=None, splash=None):
         self._Printer = printer_cls             # injectable (tests use a fake)
         self._window = None
         self._chrome = chrome                   # WindowChrome (frameless window controls) — None in tests
+        self._splash = splash                   # SplashScreen (separate loading window) — None in tests
+        self._dictation = Dictation(lambda kind, **kw: self._bus.emit(kind, **kw))   # any-language dictation
         DocxWriter.font_catalog = FontCatalog          # Sinhala text gets a font that has Sinhala letters
         threading.Thread(target=FontCatalog.all, daemon=True).start()   # read installed fonts in the background
         self._importer = ItemImporter(word_reader=DocxReader, word_automation=WordAutomation,
@@ -669,6 +672,21 @@ class Bridge:
             self._log(ERROR, f"Documents: could not add {name}: {e}")
             return {"error": str(e)}
 
+    # ---------------- splash window ----------------
+    def splash_progress(self, pct, text=""):
+        """Main page loading progress -> the splash window. False when there is no splash window."""
+        if not self._splash:
+            return False
+        self._splash.progress(pct, text)
+        return True
+
+    def app_ready(self):
+        """Main page is ready: the splash finishes, the main window appears, the splash closes.
+        Returns once the main window is visible."""
+        if self._splash:
+            self._splash.finish()
+        return True
+
     # ---------------- window controls (frameless window) ----------------
     def win_state(self):
         return self._chrome.state() if self._chrome else {"frameless": False, "maximized": False}
@@ -737,6 +755,26 @@ class Bridge:
         if m_s and m_e:
             return data[int(m_s.group(1)):int(m_e.group(1))].decode("utf-8", "replace")
         return text
+
+    # ---------------- TEKTON dictation (any language, e.g. Sinhala) ----------------
+    def dictation_languages(self):
+        return {"languages": [{"code": c, "name": n} for c, n in DICTATION_LANGUAGES],
+                "last": self._store.get("dictation_lang", "si-LK"), "running": self._dictation.running}
+
+    def dictation_start(self, lang):
+        res = self._dictation.start(lang)
+        if res.get("ok"):
+            self._store.set("dictation_lang", lang)
+            name = dict(DICTATION_LANGUAGES).get(lang, lang)
+            self._log(INFO, f"Documents: dictation started — {name}")
+        return res
+
+    def dictation_stop(self):
+        was = self._dictation.running
+        self._dictation.stop()
+        if was:
+            self._log(INFO, "Documents: dictation stopped")
+        return True
 
     def start_dictation(self):
         """Dictate: opens Windows voice typing (Win+H) — it types into the focused editor."""
@@ -820,5 +858,6 @@ class Bridge:
         return bool(self._run and self._run.running)
 
     def shutdown(self):
+        self._dictation.stop()
         self._studio.close()
         CONVERSIONS.cleanup()

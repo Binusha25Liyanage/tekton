@@ -28,6 +28,9 @@
       this.wire();
       this.chrome = new TK.WindowChrome();
       this.chrome.init();                                  // title bar buttons, drag, resize edges
+      // a separate splash window (TEKTON started from Python) gets the progress instead of the page
+      this.externalSplash = await api.splash_progress(10, 'Starting…').catch(() => false);
+      if (this.externalSplash) $('#splash')?.remove();
       this.splash(25, 'Loading settings…');
       const init = await api.init();
       this.choices = init.choices;
@@ -35,12 +38,20 @@
       this.signature = init.signature || null;
       $$('.app-version').forEach((el) => { el.textContent = `v${init.version}`; });
       this.queue.load(init);
-      this.splash(60, 'Checking printers…');
+      this.splash(55, 'Checking printers…');
       this.setChip(await api.startup_check());
-      this.splash(100, 'Ready');
-      await TK.sleep(Math.max(250, 1100 - (Date.now() - t0)));
-      $('#splash').classList.add('fade-out');
-      setTimeout(() => $('#splash').remove(), 300);
+      this.splash(80, 'Preparing documents…');
+      this.docs.fontPicker.load();                          // installed fonts, ready before Documents opens
+      this.docs.dictation.load();
+      if (this.externalSplash) {
+        this.splash(92, 'Opening TEKTON…');
+        await api.app_ready();                              // splash finishes → main window appears
+      } else {
+        this.splash(100, 'Ready');
+        await TK.sleep(Math.max(250, 1100 - (Date.now() - t0)));
+        $('#splash').classList.add('fade-out');
+        setTimeout(() => $('#splash').remove(), 300);
+      }
       if (init.askShortcut) {
         await TK.sleep(400);
         const yes = await TK.ConfirmDialog.ask({ title: 'Desktop shortcut', icon: 'monitor', ok: 'Create shortcut', cancel: 'Not now',
@@ -51,6 +62,7 @@
     }
 
     splash(pct, text) {
+      if (this.externalSplash) { api.splash_progress(pct, text); return; }
       const bar = $('#splash-bar');
       if (!bar) return;
       bar.style.width = `${pct}%`;
@@ -117,6 +129,7 @@
             case 'printing': this.queue.onPrinting(e); break;
             case 'ask': new TK.PauseDialog(e).open(); break;
             case 'chip': this.setChip(e.status); break;
+            case 'dictation': this.docs.dictation.onEvent(e); break;
             default: break;
           }
         } catch (err) { console.error(err); }

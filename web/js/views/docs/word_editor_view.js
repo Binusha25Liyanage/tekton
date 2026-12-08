@@ -179,6 +179,7 @@
       this.guides = new TK.PageGuides(this.el.editor, this.el.guides);
       this.painter = new TK.FormatPainter(this);
       this.find = new TK.FindReplace(this);
+      this.dictation = new TK.DictationBar(this);
       this.ribbon = new TK.Ribbon(this.el.ribbon, () => this.updateToolbar());
       TK.PasteSanitizer.attach(this.el.editor, () => this.committed(), () => this.pasteCopiedFiles());
       this.fillSelects();
@@ -210,7 +211,7 @@
         'dc-shade': () => this.edit(() => this.para.shading(this.lastShade)),
         // editing / voice / proofing
         'dc-find': () => this.find.open(false), 'dc-replace': () => this.find.open(true),
-        'dc-dictate': () => this.dictate(), 'dc-spell': () => this.toggleSpelling(btn),
+        'dc-dictate': () => this.dictation.toggle(), 'dc-spell': () => this.toggleSpelling(btn),
         // insert
         'dc-image': () => this.insertImage(), 'dc-pagebreak': () => this.insertHtml('<hr class="page-break"><p><br></p>', { after: true }),
         'dc-blankpage': () => this.insertHtml('<hr class="page-break"><p><br></p><hr class="page-break"><p><br></p>', { after: true }),
@@ -332,6 +333,7 @@
         borders: [L([{ value: 'bottom', label: 'Bottom Border', icon: 'panel-bottom' }, { value: 'top', label: 'Top Border', icon: 'panel-top' }, { value: 'left', label: 'Left Border', icon: 'panel-left' }, { value: 'right', label: 'Right Border', icon: 'panel-right' }, '-',
           { value: 'all', label: 'Outside Borders', icon: 'square' }, { value: 'none', label: 'No Border', icon: 'square-dashed' }, '-', { value: 'line', label: 'Horizontal Line', icon: 'minus' }]),
           (v) => (v === 'line' ? this.insertHtml('<hr><p><br></p>') : this.edit(() => this.para.borders(v)))],
+        dictate: [null, (v) => (v === 'windows' ? this.dictate() : this.dictation.start(v))],
         select: [L([{ value: 'all', label: 'Select All', icon: 'text-select', hint: 'Ctrl+A' }]), () => { this.el.editor.focus(); document.execCommand('selectAll'); }],
         table: [TK.RibbonMenu.grid() + L([{ value: 'dialog', label: 'Insert Table…', icon: 'table' }]),
           (v) => { if (v === 'dialog') this.insertTable(); else { const [r, c] = v.slice(5).split('x').map(Number); this.insertTableHtml(r, c, true); } }],
@@ -348,6 +350,10 @@
       };
       const m = menus[name];
       if (!m) return null;
+      if (m[0] === null) {                                   // menus whose items are loaded first
+        if (name === 'dictate') this.dictation.menuHtml().then((html) => { const menu = TK.RibbonMenu.open(btn, html, (it) => m[1](it.dataset.pick)); return menu; });
+        return null;
+      }
       const menu = TK.RibbonMenu.open(btn, m[0], (it) => m[1](it.dataset.pick));
       const more = menu.querySelector('[data-more]');
       if (more) more.addEventListener('change', () => { TK.RibbonMenu.close(); m[1](more.value.toUpperCase()); });
@@ -427,6 +433,7 @@
 
     async closeDoc() {
       if (!(await this.confirmDiscard())) return;
+      if (this.dictation.on) this.dictation.stop();
       this.doc = null;
       this.el.editor.innerHTML = '';
       this.images.clear();
@@ -830,6 +837,33 @@
       if (this.history.redo()) this.updateToolbar();
     }
 
+    /** A phrase from TEKTON dictation → typed at the cursor (one undo step per phrase). */
+    insertDictated(text) {
+      if (!this.doc || !text) return;
+      if (this.app.view !== 'docs') this.app.navigate('docs');      // text always lands where you can see it
+      this.edit(() => {
+        const sel = window.getSelection();
+        let before = '';
+        if (sel.rangeCount) {
+          const r = sel.getRangeAt(0).cloneRange();
+          r.collapse(true);
+          const pre = document.createRange();
+          pre.selectNodeContents(this.el.editor);
+          pre.setEnd(r.startContainer, r.startOffset);
+          before = pre.toString().slice(-1);
+        }
+        const lines = text.split('\n');
+        lines.forEach((line, i) => {
+          if (i > 0) document.execCommand('insertParagraph');
+          let t = line.trim();
+          if (!t) return;
+          if (i === 0 && before && !/\s/.test(before) && !/^[.,?!:;]/.test(t)) t = ` ${t}`;
+          document.execCommand('insertText', false, t);
+        });
+      });
+    }
+
+    /** Windows voice typing (Win+H) — for languages Windows supports. */
     async dictate() {
       if (!this.doc) return;
       this.el.editor.focus();

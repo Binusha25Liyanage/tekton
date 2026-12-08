@@ -1,9 +1,9 @@
 # TEKTON — Print & Document Studio
 
 *Tekton* (Greek τέκτων): master builder.
-TEKTON is a Windows desktop app for Lakmee Holdings that **prints many files at once**, with each file's own settings, a preview and a full activity log. It also includes a **PDF Studio** for editing PDFs and a **Documents** word processor for Word files.
+TEKTON is a Windows desktop app that **prints many files at once**, with each file's own settings, a preview and a full activity log. It also includes a **PDF Studio** for editing PDFs and a **Documents** word processor for Word files.
 
-Version **3.2.0**: v3.0 was the OOP restructure and Phase 1 (PDF Studio). v3.1 added Phase 2, Documents. v3.2 added Phase 3, **PDF → Word conversion with tables**, and a **Word-style ribbon** in Documents. v3.3 added a **frameless window** and **Combine Files**. v3.4 adds the **installed-font picker** and full **Sinhala Unicode** support (type with Helakuru, open and save Sinhala Word documents correctly).
+Version **3.2.0**: v3.0 was the OOP restructure and Phase 1 (PDF Studio). v3.1 added Phase 2, Documents. v3.2 added Phase 3, **PDF → Word conversion with tables**, and a **Word-style ribbon** in Documents. v3.3 added a **frameless window** and **Combine Files**. v3.4 added the installed-font picker and Sinhala Unicode support. v3.5 added TEKTON Dictate in any language. v3.6 adds a separate **splash window** (only the loading card shows while TEKTON starts; the main window appears when ready).
 
 ## Features
 **Print Queue**
@@ -23,22 +23,25 @@ Version **3.2.0**: v3.0 was the OOP restructure and Phase 1 (PDF Studio). v3.1 a
 **Documents** (Word editor with a Word-style ribbon)
 - Open .docx, .doc, .rtf, .txt and **.pdf** files. The .doc and .rtf files are converted with Word.
 - **PDF → Word:** text with fonts, sizes, colours, bold/italic and alignment; headings; **tables** (ruled grids, header rows, merged cells); pictures; page breaks; page size and margins. Scanned PDFs (no text layer) are reported, because OCR is not available.
-- New documents from templates: blank, business letter (Lakmee letterhead), memo, notice and short report. You can also save your own templates.
+- New documents from templates: blank, business letter (letterhead), memo, notice and short report. You can also save your own templates.
 - **Ribbon:** File · Home · Insert · Layout, plus a **Table** tab that appears inside a table. Quick Save / Undo / Redo sit above the tabs.
   - *Clipboard:* Paste (keep formatting / text only / picture), Cut, Copy, **Format Painter** (double-click to keep it on).
   - *Font:* font, size, grow/shrink, change case, clear formatting, bold, italic, underline, strikethrough, sub/superscript, text effects (ALL CAPS, Small Caps), highlight (Word's 15 colours) and font colour (theme + standard palette + more colours).
   - *Paragraph:* bullets (●/○/▪), numbering (1. a. A. i. I.), multilevel (Tab / Shift+Tab), indent, **sort A→Z / Z→A**, show ¶ marks, alignment, line spacing, space before/after, shading and borders.
   - *Styles:* Normal, No Spacing, Heading 1–3, Title, Subtitle, Quote.
   - *Editing:* **Find & Replace** (match case, whole words; replacements keep formatting and undo in one step), Select All.
-  - *Voice:* **Dictate** (Windows voice typing, Win+H). *Editor:* spelling check on/off (right-click a red word for suggestions).
+  - *Voice:* **Dictate** in any language: Sinhala, Tamil, English and 17 more (TEKTON's own dictation via Google speech recognition; internet needed). The arrow picks the language (remembered); Windows voice typing (Win+H) is also in that menu. *Editor:* spelling check on/off (right-click a red word for suggestions).
   - *Insert:* blank page, page break, table (grid picker or dialog), pictures, line, link, date & time, symbols.
   - *Layout:* margins, orientation, paper size, paragraph indents and spacing, zoom.
 - **Combine files:** copy pictures and documents in File Explorer (Ctrl+C), click in a document and press Ctrl+V. The **Arrange pasted items** pop-up lists them with thumbnails: type a number or drag a row to set the order, remove any, choose what goes between items (new page / blank line / nothing), picture size (page width / original / half width, two side by side) and optional file-name headings. **Insert › Combine Files** does the same with a file picker. Supported: pictures, PDF (tables kept), Word (.docx/.doc/.rtf/.odt), Excel (.xlsx/.xlsm as tables, .xls via Excel), CSV, PowerPoint (slides as pictures) and text files. Copied folders are expanded. One Ctrl+Z undoes the whole combine.
 - **Fonts:** the font box lists every font installed on the PC, each name in its own typeface, grouped like Word: fonts in this document, recently used, **Sinhala fonts** (with a සිංහල sample) and all fonts. Type to search (`sinhala` or `සිං` lists the Sinhala fonts), ↑ ↓ Enter Esc, or type any font name. Fonts a document uses but this PC lacks are shown in italics. *Refresh list* picks up newly installed fonts.
 - **Sinhala Unicode:** type with Helakuru (or any Windows Sinhala keyboard) directly in the document. Word documents typed in Sinhala open with their Sinhala font, size and bold/italic, and are saved the way Word expects (Sinhala font slot, size, bold/italic and si-LK language), so they look the same when opened in Word. A Latin-only font chosen for Sinhala text keeps a Sinhala font behind it (Iskoola Pota by default). Find › Whole words works for Sinhala.
+- **Dictation:** click Dictate and speak; pause after each phrase and TEKTON types it at the cursor (each phrase is its own undo step). A bar at the bottom shows the language (change it any time), a microphone level meter and what was typed; Stop or Esc ends it. English understands spoken punctuation: "comma", "full stop", "question mark", "new line". Audio is sent to Google's speech service only while Dictate is on.
 - One undo history for everything: typing, ribbon commands, picture resizing, table edits and find & replace.
 - Pictures anywhere in the text (insert or paste, then drag the corner to resize). Tab moves between table cells.
 - Save as .docx (an opened file keeps its own page setup, headers, footers and styles; lists are real Word lists, highlight is real Word highlight), Export PDF (uses Microsoft Word), Send to Print Queue, and **Open in Word** for complex layouts.
+
+**Start-up:** a small loading card appears on its own in the middle of the screen while TEKTON loads settings, printers and fonts; when everything is ready the main window appears and the card closes.
 
 **Window:** TEKTON has no Windows title bar. Drag the dark top bar to move the window, double-click it to maximise/restore, use the buttons at its right end, and drag any edge or corner to resize.
 
@@ -91,6 +94,8 @@ app/                      application layer
   paste_import.py         ClipboardFiles, ItemImporter (Combine Files / paste from File Explorer)
   window_chrome.py        WindowChrome (frameless window: fit, centre, maximise, resize, rounded corners)
   fonts.py                FontCatalog (installed fonts + which contain Sinhala / Tamil letters)
+  dictation.py            Dictation, PhraseSegmenter (any-language dictation)
+  splash.py               SplashScreen (loading window shown before the main window)
 web/                      UI (pywebview + HTML/Tailwind, offline)
   index.html
   js/core/                util (TK namespace, Toast), ApiClient
@@ -100,7 +105,8 @@ web/                      UI (pywebview + HTML/Tailwind, offline)
   js/views/docs/          WordEditorView, editor tools (selection, paste, images, tables, page guides),
                           ribbon (RibbonMenu, Palettes, Ribbon), editor_history (EditorHistory),
                           format_tools (TextTools, ParagraphTools, FormatPainter, Structure), find_replace,
-                          paste_order (PasteOrderDialog, CombineProgress), font_picker (FontPicker)
+                          paste_order (PasteOrderDialog, CombineProgress), font_picker (FontPicker),
+                          dictation (DictationBar)
   js/ui/window_chrome.js  WindowChrome (title bar buttons, drag, resize edges)
   js/app.js               App (navigation, splash, events, shortcuts)
 assets/templates/         built-in document templates (HTML; add your own here)

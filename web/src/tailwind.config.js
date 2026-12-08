@@ -2,7 +2,7 @@
  *  Rebuild the CSS after changing classes:   cd web/src && npm install && npm run build
  */
 module.exports = {
-  content: ['../index.html', '../js/**/*.js'],
+  content: ['../index.html', '../splash.html', '../js/**/*.js'],
   // class names built at runtime in app.js (log levels, row kinds)
   safelist: [{ pattern: /^(tag|msg)-(INFO|OK|WARN|ERROR|STEP)$/ }, { pattern: /^row-(default|manual|rule|error)$/ }],
   theme: {

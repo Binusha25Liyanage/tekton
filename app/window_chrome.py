@@ -58,7 +58,7 @@ class WindowChrome:
         def setup():
             from System.Drawing import Point, Size
             self.hwnd = int(self.form.Handle.ToInt64())
-            self._windows11_frame()
+            self.windows11_frame(self.hwnd)
             wa = self._working_area()
             if wa.Width < 1300 or wa.Height < 760:                 # small laptop screen: use all of it
                 self.form.MinimumSize = Size(min(self.form.MinimumSize.Width, wa.Width),
@@ -74,14 +74,17 @@ class WindowChrome:
             self.form.Location = Point(wa.X + (wa.Width - w) // 2, wa.Y + (wa.Height - h) // 2)
         self._ui(setup)
 
-    def _windows11_frame(self):
-        """Rounded corners + a thin border on Windows 11 (ignored on Windows 10)."""
+    @classmethod
+    def windows11_frame(cls, hwnd):
+        """Rounded corners + a thin border on Windows 11 (ignored on Windows 10). Also used by the splash."""
         try:
+            from ctypes import wintypes
             dwm = ctypes.windll.dwmapi
+            dwm.DwmSetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
             corner = ctypes.c_int(2)                                # DWMWCP_ROUND
-            dwm.DwmSetWindowAttribute(self.hwnd, 33, ctypes.byref(corner), 4)
-            color = ctypes.c_uint(self.BORDER)
-            dwm.DwmSetWindowAttribute(self.hwnd, 34, ctypes.byref(color), 4)
+            dwm.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(corner), 4)
+            color = ctypes.c_uint(cls.BORDER)
+            dwm.DwmSetWindowAttribute(hwnd, 34, ctypes.byref(color), 4)
         except Exception:
             pass
 

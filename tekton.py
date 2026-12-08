@@ -7,10 +7,11 @@ Debug:     .venv\\Scripts\\python tekton.py --debug  (opens WebView dev tools)
 """
 import os
 import sys
+import threading
 import traceback
 from datetime import datetime
 
-from core.config import APP_NAME, APP_SUBTITLE, BASE_DIR, LOG_DIR
+from core.config import APP_NAME, APP_SUBTITLE, APP_VERSION, BASE_DIR, LOG_DIR
 
 
 def crash(text):
@@ -41,19 +42,25 @@ class TektonApp:
         from app.bridge import Bridge
         from app.window_chrome import WindowChrome
         DesktopIntegration.set_taskbar_identity()     # own taskbar button (before any window)
+        threading.Thread(target=DesktopIntegration.retag_shortcuts, daemon=True).start()   # keep pinned icons grouped
         self.icon = Branding.ensure_icon()             # rebuilds icons when assets/logo.png changes
+        from app.splash import SplashScreen
         self.chrome = WindowChrome()                   # frameless window: our own title bar + controls
-        self.bridge = Bridge(chrome=self.chrome)
+        self.splash = SplashScreen(APP_VERSION)        # small loading window shown first
+        self.bridge = Bridge(chrome=self.chrome, splash=self.splash)
         self.debug = debug
         self.window = None
 
     def run(self):
         import webview
         self._patch_webview2()
+        # 1) the splash: only the loading card, on its own, straight away
+        self.splash.create(webview, show_main=lambda: self.window.show())
+        # 2) the main window loads hidden behind it and appears when ready (Bridge.app_ready)
         self.window = webview.create_window(
             f"{APP_NAME} — {APP_SUBTITLE}", "web/index.html", js_api=self.bridge,
             width=self.WIDTH, height=self.HEIGHT, min_size=self.MIN_SIZE, background_color="#E9E2D4",
-            frameless=True, easy_drag=False)              # no Windows title bar; the top bar drags the window
+            frameless=True, easy_drag=False, hidden=True)  # no Windows title bar; the top bar drags the window
         self.chrome.attach(self.window)                   # fit + centre on show, maximise, resize, rounded corners
         self.bridge.attach(self.window)
         self.window.events.closing += self._on_closing

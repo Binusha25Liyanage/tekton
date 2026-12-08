@@ -44,4 +44,4 @@
 > Small alert dialog in the LAPICIDA style: an icon of a paper tray with a Legal-size sheet; title "Load Legal paper"; text "Next: 4 file(s) on Legal paper. Load that paper, then press OK. Cancel stops printing."; buttons "Cancel" and "OK, continue" (bronze).
 
 ### 3.7 About / splash
-> Splash window 560×340: cream limestone background with a subtle stone texture, the LAPICIDA emblem centred, "LAPICIDA" in large Cinzel, the tagline "Every page cut to measure" beneath, version "v2.0.0" and "Lakmee Holdings · IT" in small text, and a thin bronze loading bar with the caption "Checking printers…".
+> Splash window 560×340: cream limestone background with a subtle stone texture, the LAPICIDA emblem centred, "LAPICIDA" in large Cinzel, the tagline "Every page cut to measure" beneath, version "v2.0.0", and a thin bronze loading bar with the caption "Checking printers…".

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TEKTON</title>
+  <link rel="stylesheet" href="css/app.css">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #F1E9DC; user-select: none; cursor: default; }
+    .card { box-sizing: border-box; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+            padding: 34px 44px 28px; text-align: center; border: 1px solid #B9AE99; }
+    .emblem { width: 150px; height: 150px; border-radius: 50%; object-fit: cover; opacity: 0; transform: scale(.96);
+              animation: rise 700ms ease-out 80ms forwards; }
+    .title { opacity: 0; animation: rise 700ms ease-out 260ms forwards; }
+    .foot { opacity: 0; animation: rise 600ms ease-out 420ms forwards; }
+    @keyframes rise { to { opacity: 1; transform: none; } }
+    .track { height: 6px; border: 1px solid #D9CFBD; background: #E9E1D2; border-radius: 99px; overflow: hidden; }
+    .bar { height: 100%; width: 0; background: linear-gradient(90deg, #8C5B1F, #B07A35); border-radius: 99px; }
+  </style>
+</head>
+<body>
+  <main class="card bg-cream-logo">
+    <div class="flex flex-col items-center">
+      <img src="img/emblem.png" alt="" class="emblem mb-gutter-md">
+      <div class="title">
+        <h1 class="font-display text-display-md text-ink tracking-widest">TEKTON</h1>
+        <p class="text-body-md text-light-on-surface-variant mt-1">Master builder of print runs</p>
+      </div>
+    </div>
+    <div class="foot w-full space-y-2">
+      <div class="track"><div id="bar" class="bar"></div></div>
+      <div class="flex items-center justify-between">
+        <span id="status" class="font-mono text-mono-xs text-light-on-surface-variant">Starting…</span>
+        <span id="version" class="font-mono text-mono-xs text-light-on-surface-variant"></span>
+      </div>
+    </div>
+  </main>
+  <script>
+    /* The bar moves smoothly toward the latest real progress from the main window and keeps
+       creeping slowly in between, so it never looks stuck; splashDone() runs it to 100%. */
+    (() => {
+      const bar = document.getElementById('bar');
+      const status = document.getElementById('status');
+      const v = new URLSearchParams(location.search).get('v');
+      if (v) document.getElementById('version').textContent = `v${v}`;
+      let shown = 0, target = 12, done = false;
+      window.splashSet = (pct, text) => {
+        target = Math.max(target, Math.min(pct, 96));
+        if (text) status.textContent = text;
+        return true;
+      };
+      window.splashDone = () => {
+        done = true;
+        target = 100;
+        status.textContent = 'Ready';
+        return true;
+      };
+      const tick = () => {
+        if (!done && shown >= target - 0.5 && target < 90) target += 0.04;   // gentle creep
+        const speed = done ? 0.12 : 0.035;                                   // slower, calmer
+        shown += (target - shown) * speed;
+        if (done && target - shown < 0.3) shown = 100;
+        bar.style.width = `${shown.toFixed(2)}%`;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
