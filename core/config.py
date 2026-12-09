@@ -5,14 +5,18 @@ import sys
 
 APP_NAME = "TEKTON"
 APP_SUBTITLE = "Print & Document Studio"
-APP_VERSION = "3.7.0"
+APP_VERSION = "3.8.0"
 APP_ID = "Tekton.PrintStudio"                 # Windows taskbar identity (also written into the shortcuts)
 APP_TAGLINE = "Master builder of print runs"
 
 if getattr(sys, "frozen", False):
-    BASE_DIR = os.path.dirname(sys.executable)
+    # installed TEKTON.exe (PyInstaller): read-only files (web/, assets/) live in its _internal folder
+    INSTALL_DIR = os.path.dirname(sys.executable)
+    BASE_DIR = getattr(sys, "_MEIPASS", INSTALL_DIR)
 else:
     BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    INSTALL_DIR = BASE_DIR
+IS_INSTALLED = bool(getattr(sys, "frozen", False))
 ASSETS_DIR = os.path.join(BASE_DIR, "assets")
 WEB_DIR = os.path.join(BASE_DIR, "web")
 MAIN_SCRIPT = os.path.join(BASE_DIR, "tekton.py")

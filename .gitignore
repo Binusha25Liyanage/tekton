@@ -5,3 +5,6 @@ build/
 dist/
 *.spec
 __pycache__/
+!packaging/tekton.spec
+Output/
+packaging/version_info.txt

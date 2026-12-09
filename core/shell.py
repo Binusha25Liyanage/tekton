@@ -10,7 +10,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from .config import APP_ID, APP_NAME, APP_SUBTITLE, ASSETS_DIR, WEB_DIR, MAIN_SCRIPT, BASE_DIR
+from .config import APP_ID, APP_NAME, APP_SUBTITLE, ASSETS_DIR, WEB_DIR, MAIN_SCRIPT, BASE_DIR, INSTALL_DIR, IS_INSTALLED
 
 
 class Branding:
@@ -72,6 +72,8 @@ class Branding:
     @classmethod
     def ensure_icon(cls):
         """Rebuild the .ico (and emblems) when assets/logo.png is newer."""
+        if IS_INSTALLED:                                   # icons are built before packaging
+            return cls.ICO if os.path.isfile(cls.ICO) else None
         if not os.path.isfile(cls.SOURCE):
             return cls.ICO if os.path.isfile(cls.ICO) else None
         if not os.path.isfile(cls.ICO) or os.path.getmtime(cls.SOURCE) > os.path.getmtime(cls.ICO):
@@ -200,7 +202,7 @@ class DesktopIntegration:
                                               pythoncom.CLSCTX_INPROC_SERVER, shell.IID_IShellLink)
             link.SetPath(target)
             link.SetArguments(args)
-            link.SetWorkingDirectory(BASE_DIR)
+            link.SetWorkingDirectory(INSTALL_DIR)
             if ico:
                 link.SetIconLocation(ico, 0)
             link.SetDescription(f"{APP_NAME} — {APP_SUBTITLE}")

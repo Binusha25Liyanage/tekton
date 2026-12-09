@@ -3,7 +3,7 @@
 *Tekton* (Greek τέκτων): master builder.
 TEKTON is a Windows desktop app that **prints many files at once**, with each file's own settings, a preview and a full activity log. It also includes a **PDF Studio** for editing PDFs and a **Documents** word processor for Word files.
 
-Version **3.2.0**: v3.0 was the OOP restructure and Phase 1 (PDF Studio). v3.1 added Phase 2, Documents. v3.2 added Phase 3, **PDF → Word conversion with tables**, and a **Word-style ribbon** in Documents. v3.3 added a **frameless window** and **Combine Files**. v3.4 added the installed-font picker and Sinhala Unicode support. v3.5 added TEKTON Dictate in any language. v3.6 added a separate splash window. v3.7 adds **built-in Singlish typing** and an **old Sinhala font converter** (FM Abhaya / DL-Manel → Unicode).
+Version **3.2.0**: v3.0 was the OOP restructure and Phase 1 (PDF Studio). v3.1 added Phase 2, Documents. v3.2 added Phase 3, **PDF → Word conversion with tables**, and a **Word-style ribbon** in Documents. v3.3 added a **frameless window** and **Combine Files**. v3.4 added the installed-font picker and Sinhala Unicode support. v3.5 added TEKTON Dictate in any language. v3.6 added a separate splash window. v3.7 added Singlish typing and the old Sinhala font converter. v3.8 adds the **Windows installer** — share TEKTON as one setup .exe.
 
 ## Features
 **Print Queue**
@@ -122,6 +122,23 @@ See **docs/ARCHITECTURE.md** for the class design and the OOP concepts used.
 
 ## Data
 Settings, rules, the saved signature and daily logs are stored in `%APPDATA%\Tekton\`. Edited files that are sent to the print queue go to `%APPDATA%\Tekton\work\`, and your own templates to `%APPDATA%\Tekton\templates\`.
+
+## Sharing TEKTON (one setup file)
+
+Build the installer on your PC, then send **`Output\TEKTON_Setup_<version>.exe`** (WhatsApp, email, USB). The other person double-clicks it — no Python or other downloads needed.
+
+**Build it (once per version):**
+1. Install Inno Setup 6.3+ once (free): `winget install JRSoftware.InnoSetup` or https://jrsoftware.org/isdl.php
+2. Double-click **`build_installer.bat`** in the project folder (uses your `.venv`). It installs PyInstaller, builds `dist\TEKTON\TEKTON.exe`, then the installer in `Output\`.
+
+**What the other person sees:** a TEKTON loading splash with a progress bar → Welcome page → install folder and "Create a desktop shortcut" → Ready page (says whether Microsoft WebView2 and Microsoft Word are on the PC) → download of WebView2 *only if it is missing* (internet needed then) → install progress → Finish with "Launch TEKTON".
+
+- Installs for the current user (no administrator password) in `%LOCALAPPDATA%\Programs\TEKTON`; Start Menu + desktop shortcuts with TEKTON's taskbar identity; uninstall from Settings › Apps (asks whether to keep settings and templates).
+- Running the newer setup over an older TEKTON updates it (TEKTON is closed first if it is open).
+- Windows SmartScreen may say "Windows protected your PC" because the setup is not code-signed: click **More info → Run anyway**. (A code-signing certificate removes this message.)
+- Needs Windows 10/11 64-bit. Printing Word/Excel/PowerPoint files, .doc conversion and Export PDF still need Microsoft Office on that PC.
+
+Files: `build_installer.bat`, `packaging\tekton.spec` (PyInstaller), `packaging\make_version_info.py`, `packaging\installer\tekton.iss` (Inno Setup), `packaging\installer\images\` (splash + wizard images).
 
 ## Third-party data
 
