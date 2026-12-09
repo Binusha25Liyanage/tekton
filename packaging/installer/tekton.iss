@@ -98,24 +98,31 @@ end;
 { ---------- loading splash (shown before the wizard) ---------- }
 procedure ShowSplash();
 var
-  Form: TForm;
+  Form: TSetupForm;
   Img: TBitmapImage;
   Bar: TNewProgressBar;
-  Status, Ver: TNewStaticText;
+  Status, VerLabel: TNewStaticText;
   i: Integer;
 begin
   ExtractTemporaryFile('splash.bmp');
-  Form := TForm.CreateNew(nil);
+#if Ver >= EncodeVer(6, 6, 0)
+  Form := CreateCustomForm(560, 340, True, True);   { Inno Setup 6.6+: size given here, scaled automatically }
+#else
+  Form := CreateCustomForm;
+  Form.ClientWidth := ScaleX(560);
+  Form.ClientHeight := ScaleY(340);
+#endif
   try
     Form.BorderStyle := bsNone;
     Form.Position := poScreenCenter;
-    Form.ClientWidth := ScaleX(560);
-    Form.ClientHeight := ScaleY(340);
     Form.Color := $00DCE9F1;                       { #F1E9DC, the TEKTON card colour }
 
     Img := TBitmapImage.Create(Form);
     Img.Parent := Form;
-    Img.Align := alClient;
+    Img.Left := 0;
+    Img.Top := 0;
+    Img.Width := Form.ClientWidth;
+    Img.Height := Form.ClientHeight;
     Img.Stretch := True;
     Img.Bitmap.LoadFromFile(ExpandConstant('{tmp}\splash.bmp'));
 
@@ -132,17 +139,17 @@ begin
     Status.Parent := Form;
     Status.Left := ScaleX(28);
     Status.Top := ScaleY(300);
-    Status.ParentColor := True;
+    Status.Color := $00DCE9F1;
     Status.Font.Color := $0058646B;
     Status.Caption := 'Preparing setup...';
 
-    Ver := TNewStaticText.Create(Form);
-    Ver.Parent := Form;
-    Ver.Top := ScaleY(300);
-    Ver.ParentColor := True;
-    Ver.Font.Color := $0058646B;
-    Ver.Caption := 'v{#AppVersion}';
-    Ver.Left := ScaleX(532) - Ver.Width;
+    VerLabel := TNewStaticText.Create(Form);
+    VerLabel.Parent := Form;
+    VerLabel.Top := ScaleY(300);
+    VerLabel.Color := $00DCE9F1;
+    VerLabel.Font.Color := $0058646B;
+    VerLabel.Caption := 'v{#AppVersion}';
+    VerLabel.Left := ScaleX(532) - VerLabel.Width;
 
     Form.Show;
     for i := 0 to 50 do
