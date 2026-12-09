@@ -359,3 +359,12 @@ body.is-max .rz, body:not(.is-frameless) .rz { display: none; }
 .dd-meter { width: 90px; height: 6px; border-radius: 3px; background: #4A443B; overflow: hidden; }
 .dd-meter span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #6FA86A, #D9B54A, #C4492C); transition: width 120ms; }
 .dd-status { font-size: 12px; color: #C9C0AE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; }
+
+/* ---------- Documents: Sinhala tools ---------- */
+.singlish-chip { padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; color: #fff; background: #8C5B1F; border: 1px solid #6E4615; }
+.singlish-chip:hover { background: #6E4615; }
+.choice-btn { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; text-align: left;
+  border: 1px solid #CFC6B4; border-radius: 4px; background: #fff; }
+.choice-btn:hover { border-color: #A8702A; background: #FBF3E3; }
+.choice-btn b { font-weight: 600; font-size: 13.5px; color: #1E1B16; }
+.choice-btn small { font-size: 12px; color: #7A7468; }

@@ -3,7 +3,7 @@
 *Tekton* (Greek τέκτων): master builder.
 TEKTON is a Windows desktop app that **prints many files at once**, with each file's own settings, a preview and a full activity log. It also includes a **PDF Studio** for editing PDFs and a **Documents** word processor for Word files.
 
-Version **3.2.0**: v3.0 was the OOP restructure and Phase 1 (PDF Studio). v3.1 added Phase 2, Documents. v3.2 added Phase 3, **PDF → Word conversion with tables**, and a **Word-style ribbon** in Documents. v3.3 added a **frameless window** and **Combine Files**. v3.4 added the installed-font picker and Sinhala Unicode support. v3.5 added TEKTON Dictate in any language. v3.6 adds a separate **splash window** (only the loading card shows while TEKTON starts; the main window appears when ready).
+Version **3.2.0**: v3.0 was the OOP restructure and Phase 1 (PDF Studio). v3.1 added Phase 2, Documents. v3.2 added Phase 3, **PDF → Word conversion with tables**, and a **Word-style ribbon** in Documents. v3.3 added a **frameless window** and **Combine Files**. v3.4 added the installed-font picker and Sinhala Unicode support. v3.5 added TEKTON Dictate in any language. v3.6 added a separate splash window. v3.7 adds **built-in Singlish typing** and an **old Sinhala font converter** (FM Abhaya / DL-Manel → Unicode).
 
 ## Features
 **Print Queue**
@@ -37,7 +37,12 @@ Version **3.2.0**: v3.0 was the OOP restructure and Phase 1 (PDF Studio). v3.1 a
 - **Fonts:** the font box lists every font installed on the PC, each name in its own typeface, grouped like Word: fonts in this document, recently used, **Sinhala fonts** (with a සිංහල sample) and all fonts. Type to search (`sinhala` or `සිං` lists the Sinhala fonts), ↑ ↓ Enter Esc, or type any font name. Fonts a document uses but this PC lacks are shown in italics. *Refresh list* picks up newly installed fonts.
 - **Sinhala Unicode:** type with Helakuru (or any Windows Sinhala keyboard) directly in the document. Word documents typed in Sinhala open with their Sinhala font, size and bold/italic, and are saved the way Word expects (Sinhala font slot, size, bold/italic and si-LK language), so they look the same when opened in Word. A Latin-only font chosen for Sinhala text keeps a Sinhala font behind it (Iskoola Pota by default). Find › Whole words works for Sinhala.
 - **Dictation:** click Dictate and speak; pause after each phrase and TEKTON types it at the cursor (each phrase is its own undo step). A bar at the bottom shows the language (change it any time), a microphone level meter and what was typed; Stop or Esc ends it. English understands spoken punctuation: "comma", "full stop", "question mark", "new line". Audio is sent to Google's speech service only while Dictate is on.
-- One undo history for everything: typing, ribbon commands, picture resizing, table edits and find & replace.
+- **Singlish typing (Home › Sinhala › Singlish, Ctrl+Shift+L):** type Sinhala phonetically on the normal keyboard, no Helakuru needed: `sinhala` → සිංහල, `shrii lankaava` → ශ්‍රී ලංකාව. Each word is re-written as you type; Backspace removes the last Latin letter of the word. A **සිං Singlish** chip in the status bar shows it is on.
+  - Vowels: a අ, aa ආ, ae ඇ, aee ඈ, i ඉ, ii ඊ, u උ, uu ඌ, e එ, ee ඒ, ai ඓ, o ඔ, oo ඕ, au ඖ.
+  - Consonants: k ක, kh ඛ, g ග, gh ඝ, ch ච, Ch ඡ, j ජ, t ට, T ඨ, d ඩ, D ඪ, th ත, Th ථ, dh ද, Dh ධ, n න, N ණ, p ප, ph ඵ, b බ, bh භ, m ම, y ය, r ර, l ල, L ළ, w/v ව, s ස, sh ශ, Sh ෂ, h හ, f ෆ, Gn ඥ, Ny ඤ, ^g ඟ, ^d ඬ, ^dh ඳ, ^b ඹ.
+  - ං: `x` (n before k, g or h becomes ං automatically: ලංකා, සිංහල); ඃ `H`; ෘ `R` (`kRthi`). Joined letters are automatic: ශ්‍රී, ප්‍ර, ද්‍ය, ධර්‍ම.
+- **Old Sinhala fonts (Home › Sinhala › Old Fonts):** finds text typed in non-Unicode fonts — FM Abhaya family (FM Malithi, FM Ganganee…) and DL-Manel family — and converts it to Unicode Sinhala in Iskoola Pota, keeping bold, size and colour (one Ctrl+Z undoes it). Text that lost its font name can be selected and converted by choosing the font family. Converted documents open correctly in Word on any PC.
+- One undo history for everything (Ctrl+Z undoes word by word while typing): typing, ribbon commands, picture resizing, table edits and find & replace.
 - Pictures anywhere in the text (insert or paste, then drag the corner to resize). Tab moves between table cells.
 - Save as .docx (an opened file keeps its own page setup, headers, footers and styles; lists are real Word lists, highlight is real Word highlight), Export PDF (uses Microsoft Word), Send to Print Queue, and **Open in Word** for complex layouts.
 
@@ -117,3 +122,7 @@ See **docs/ARCHITECTURE.md** for the class design and the OOP concepts used.
 
 ## Data
 Settings, rules, the saved signature and daily logs are stored in `%APPDATA%\Tekton\`. Edited files that are sent to the print queue go to `%APPDATA%\Tekton\work\`, and your own templates to `%APPDATA%\Tekton\templates\`.
+
+## Third-party data
+
+- Old Sinhala font tables (`web/js/views/docs/sinhala_tables.js`): rule tables from **sinhala-unicode-coverter** (MIT, Open-SL / Janaka Chathuranga), based on the UCSC Language Technology Research Laboratory converter; cross-checked with the FM Abhaya mapping of **Pandukabhaya** (MIT, akuruAI). Three FM rules corrected in TEKTON.

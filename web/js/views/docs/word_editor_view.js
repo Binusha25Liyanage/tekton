@@ -180,6 +180,8 @@
       this.painter = new TK.FormatPainter(this);
       this.find = new TK.FindReplace(this);
       this.dictation = new TK.DictationBar(this);
+      this.singlish = new TK.SinglishTyping(this);         // phonetic Sinhala typing
+      this.oldFonts = new TK.OldFontConverter(this);       // FM Abhaya / DL-Manel -> Unicode
       this.ribbon = new TK.Ribbon(this.el.ribbon, () => this.updateToolbar());
       TK.PasteSanitizer.attach(this.el.editor, () => this.committed(), () => this.pasteCopiedFiles());
       this.fillSelects();
@@ -218,6 +220,8 @@
         'dc-rule': () => this.insertHtml('<hr><p><br></p>', { after: true }), 'dc-link': () => this.insertLink(),
         'dc-table-dialog': () => this.insertTable(),
         'dc-combine': () => this.pickAndCombine(),
+        'dc-singlish': () => this.singlish.toggle(),
+        'dc-oldfonts': () => this.oldFonts.run(),
         // table tab
         'dc-tbl': () => this.edit(() => this.tables.run(btn.dataset.op)),
       };
@@ -239,7 +243,9 @@
       document.execCommand('defaultParagraphSeparator', false, 'p');
       ed.addEventListener('input', (e) => {
         if (/^insert(Paragraph|OrderedList|UnorderedList|FromPaste)|^format/.test(e.inputType || '')) TK.Structure.normalize(ed);
-        this.history.record();
+        // undo like Word: a new step at every space / new line, otherwise bursts of typing
+        if (e.inputType === 'insertParagraph' || (e.inputType === 'insertText' && /\s/.test(e.data || ''))) this.history.commit();
+        else this.history.record();
         this.changed();
       });
       ed.addEventListener('keyup', () => this.updateToolbar());
@@ -980,6 +986,7 @@
       else if (ctrl && k === 'o') { e.preventDefault(); this.openDialog(); }
       else if (ctrl && k === 'n') { e.preventDefault(); this.newDocument(); }
       else if (ctrl && k === 'p') { e.preventDefault(); this.sendToQueue(); }
+      else if (ctrl && e.shiftKey && k === 'l' && this.doc) { e.preventDefault(); this.singlish.toggle(); }
       else if (ctrl && k === 'f' && this.doc) { e.preventDefault(); this.find.open(false); }
       else if (ctrl && k === 'h' && this.doc) { e.preventDefault(); this.find.open(true); }
     }

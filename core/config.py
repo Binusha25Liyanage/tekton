@@ -5,7 +5,7 @@ import sys
 
 APP_NAME = "TEKTON"
 APP_SUBTITLE = "Print & Document Studio"
-APP_VERSION = "3.6.1"
+APP_VERSION = "3.7.0"
 APP_ID = "Tekton.PrintStudio"                 # Windows taskbar identity (also written into the shortcuts)
 APP_TAGLINE = "Master builder of print runs"
 
