@@ -30,23 +30,55 @@ class SplashScreen:
     def create(self, webview, show_main):
         self._show_main = show_main
         self._t0 = time.time()
+        x, y = self.centre(self.WIDTH, self.HEIGHT)
         self.window = webview.create_window(
             "TEKTON", f"web/splash.html?v={self.version}", width=self.WIDTH, height=self.HEIGHT,
-            frameless=True, easy_drag=False, resizable=False, on_top=True, background_color="#F1E9DC")
+            x=x, y=y, frameless=True, easy_drag=False, resizable=False, on_top=True,
+            background_color="#F1E9DC")
         self.window.events.shown += self._style
         timer = threading.Timer(self.SAFETY_SECONDS, self.finish)
         timer.daemon = True
         timer.start()
         return self.window
 
+    @staticmethod
+    def centre(w, h):
+        """Logical position that puts a w×h window in the middle of the main screen's working area
+        (the screen without the taskbar). pywebview's own "centre screen" places the window before
+        its real size is set, so it lands off-centre — especially with display scaling (125%…)."""
+        try:
+            import ctypes
+            from ctypes import wintypes
+            user32 = ctypes.windll.user32
+            rect = wintypes.RECT()
+            user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0)        # SPI_GETWORKAREA
+            scale = 1.0
+            if user32.IsProcessDPIAware():                                      # physical pixels -> logical
+                try:
+                    scale = user32.GetDpiForSystem() / 96
+                except Exception:
+                    scale = 1.0
+            left, top = rect.left / scale, rect.top / scale
+            width, height = (rect.right - rect.left) / scale, (rect.bottom - rect.top) / scale
+            return int(left + (width - w) / 2), int(top + (height - h) / 2)
+        except Exception:
+            return None, None                                                  # pywebview centres it
+
     def _style(self):
-        """Rounded corners + thin border on Windows 11 (same look as the main window)."""
+        """On show: centre exactly (real size, real screen) + rounded corners and border on Windows 11."""
         try:
             from System import Action
+            from System.Drawing import Point
+            import System.Windows.Forms as WinForms
             from app.window_chrome import WindowChrome
             form = self.window.native
 
             def apply():
+                try:
+                    wa = WinForms.Screen.FromControl(form).WorkingArea                 # physical pixels
+                    form.Location = Point(wa.X + (wa.Width - form.Width) // 2, wa.Y + (wa.Height - form.Height) // 2)
+                except Exception:
+                    pass
                 try:
                     WindowChrome.windows11_frame(int(form.Handle.ToInt64()))
                 except Exception:
